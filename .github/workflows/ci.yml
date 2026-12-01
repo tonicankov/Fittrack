@@ -63,6 +63,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # Same setup as a server: production settings with freshly generated secrets
+      - name: Configure production secrets
+        run: |
+          {
+            echo "MYSQL_PASSWORD=$(openssl rand -hex 32)"
+            echo "MYSQL_ROOT_PASSWORD=$(openssl rand -hex 32)"
+            echo "JWT_SIGNING_KEY=$(openssl rand -hex 32)"
+            echo "COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml"
+          } > .env
+
       - name: Build and start the stack
         run: docker compose up -d --build
 
@@ -78,6 +88,20 @@ jobs:
             -d "{\"inviteCode\":\"$CODE\",\"email\":\"ci@example.com\",\"displayName\":\"CI\",\"password\":\"password123\"}" \
             | jq -r .accessToken)
           curl -fs http://localhost:8080/api/me -H "Authorization: Bearer $TOKEN" | jq -e '.displayName == "CI"'
+
+      # The second start must find the schema up to date and keep the account
+      - name: Restart the API
+        run: |
+          docker compose restart api
+          for i in $(seq 1 60); do curl -fs http://localhost:8080/health && break; sleep 2; done
+          docker compose logs api | grep -q "Database schema is up to date"
+          curl -fs -X POST http://localhost:8080/api/auth/login -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.com","password":"password123"}' | jq -e '.accessToken'
+
+      - name: Back up the database
+        run: |
+          docker compose exec -T backup bash /backup.sh once
+          grep -q 'ci@example.com' backups/fittrack-*.sql
 
       - name: Show logs on failure
         if: failure()

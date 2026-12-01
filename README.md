@@ -21,11 +21,10 @@ A small social fitness tracker for a group of friends. Log workouts set by set, 
 You need [Docker](https://www.docker.com/). From the repository root:
 
 ```bash
-cp .env.example .env   # then fill in your own passwords and a JWT key
 docker compose up --build
 ```
 
-Open <http://localhost:8080>.
+Open <http://localhost:8080>. Without a `.env` file this uses development passwords and a public JWT key, which is fine on your own computer only.
 
 FitTrack is invite-only, so the very first account needs an invite that nobody issued. While no account exists, the API writes one to its log:
 
@@ -34,6 +33,26 @@ docker compose logs api | grep "invite code"
 ```
 
 Register with that code, then invite everyone else from the Friends page.
+
+## Host it
+
+On a server, FitTrack runs with `docker-compose.prod.yml` layered on top. It refuses to start without your own secrets, keeps MySQL off the internet and adds a backup service.
+
+```bash
+cp .env.example .env    # fill in every value (openssl rand -hex 32) and uncomment COMPOSE_FILE
+docker compose up -d --build
+```
+
+To deploy a new version: `git pull && docker compose up -d --build`. The API applies any new database migrations when it starts.
+
+**Backups.** The `backup` service dumps the database into `backups/` on the server once a day and keeps the newest 14. For a backup right now, and to restore one:
+
+```bash
+docker compose exec backup bash /backup.sh once
+docker compose exec -T db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD"' < backups/fittrack-YYYYMMDD-HHMMSS.sql
+```
+
+The dumps live on the same server, so copy one somewhere else now and then.
 
 ## Develop
 
