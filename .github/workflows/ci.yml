@@ -70,6 +70,7 @@ jobs:
             echo "MYSQL_PASSWORD=$(openssl rand -hex 32)"
             echo "MYSQL_ROOT_PASSWORD=$(openssl rand -hex 32)"
             echo "JWT_SIGNING_KEY=$(openssl rand -hex 32)"
+            echo "DOMAIN=localhost"
             echo "COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml"
           } > .env
 
@@ -81,6 +82,7 @@ jobs:
         run: |
           for i in $(seq 1 60); do curl -fs http://localhost:8080/health && break; sleep 2; done
           curl -fs http://localhost:8080/health | grep -q Healthy
+          curl -kfs https://localhost/health | grep -q Healthy
           curl -fs http://localhost:8080/progress | grep -q 'id="root"'
           CODE=$(docker compose logs api | grep -oE 'invite code [A-Z0-9]+' | head -1 | awk '{print $3}')
           TOKEN=$(curl -fs -X POST http://localhost:8080/api/auth/register \

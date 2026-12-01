@@ -36,7 +36,7 @@ Register with that code, then invite everyone else from the Friends page.
 
 ## Host it
 
-On a server, FitTrack runs with `docker-compose.prod.yml` layered on top. It refuses to start without your own secrets, keeps MySQL off the internet and adds a backup service.
+On a server, FitTrack runs with `docker-compose.prod.yml` layered on top. It refuses to start without your own secrets, serves the app over HTTPS through Caddy (certificates from Let's Encrypt, renewed automatically), keeps MySQL and the web container off the internet and adds a backup service. Point a domain at the server first and put it in `DOMAIN`.
 
 ```bash
 cp .env.example .env    # fill in every value (openssl rand -hex 32) and uncomment COMPOSE_FILE
