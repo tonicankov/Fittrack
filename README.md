@@ -43,13 +43,20 @@ Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), 
 # Database in Docker
 docker compose up -d db
 
-# API on http://localhost:5080 (creates the schema on first start)
+# API on http://localhost:5080 (applies database migrations on start)
 dotnet run --project src/FitTrack.Api
 
 # Web client on http://localhost:5173 (proxies /api and /hubs to the API)
 cd web
 npm install
 npm run dev
+```
+
+**Changing the data model.** After editing an entity or `AppDbContext`, add a migration and commit it with the change. The API applies it on its next start, locally and on the server, without losing data:
+
+```bash
+dotnet tool restore
+dotnet ef migrations add AddMealNotes --project src/FitTrack.Api --output-dir Data/Migrations
 ```
 
 In development the OpenAPI document is served at <http://localhost:5080/openapi/v1.json>, and `src/FitTrack.Api/FitTrack.Api.http` has requests you can send from VS Code (REST Client) or Rider.
