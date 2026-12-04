@@ -1,59 +1,77 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../../api/client'
-import type { Measurement, Visibility } from '../../api/types'
-import { useAuth } from '../../auth/AuthContext'
-import { Empty, ErrorAlert, Field, fieldError, VisibilityToggle } from '../../components/Form'
-import { formatDate, formatNumber, today } from '../../lib/format'
+import type { Measurement, StepCount } from '../../api/types'
+import { Empty, ErrorAlert, Field, fieldError } from '../../components/Form'
+import { formatDate, formatNumber, parseNumber, today } from '../../lib/format'
 import { useAsync } from '../../lib/useAsync'
 
-const toNumber = (value: string) => (value.trim() === '' ? null : Number(value.replace(',', '.')))
+interface Day {
+  date: string
+  weight: Measurement | null
+  steps: number | null
+}
+
+const numeric = (value: string) => value.replace(/[^\d.,]/g, '')
 
 export default function BodyPage() {
-  const { user } = useAuth()
-  const { data: measurements, reload, loading } = useAsync(() => api.get<Measurement[]>('/api/measurements'), [])
+  const { data, reload, loading } = useAsync(async () => {
+    const [measurements, steps] = await Promise.all([api.get<Measurement[]>('/api/measurements'), api.get<StepCount[]>('/api/steps')])
+    return { measurements, steps }
+  }, [])
   const [date, setDate] = useState(today())
-  const [form, setForm] = useState({ weightKg: '', bodyFatPct: '', waistCm: '' })
-  const [visibility, setVisibility] = useState<Visibility>(user?.defaultVisibility ?? 'Friends')
+  const [form, setForm] = useState({ weightKg: '', bodyFatPct: '', steps: '' })
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState<string | null>(null)
 
-  const existing = measurements?.find((m) => m.date === date)
-
-  // Open with today's measurement filled in, if there is one
-  const [prefilled, setPrefilled] = useState(false)
-  useEffect(() => {
-    if (measurements && !prefilled) {
-      setPrefilled(true)
-      pick(today())
-    }
-  }, [measurements, prefilled])
-  const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value })
+  // One row per day that has a weigh-in, a step count or both, newest first
+  const days: Day[] = (() => {
+    const map = new Map<string, Day>()
+    for (const m of data?.measurements ?? []) map.set(m.date, { date: m.date, weight: m, steps: null })
+    for (const s of data?.steps ?? []) map.set(s.date, { ...(map.get(s.date) ?? { date: s.date, weight: null }), steps: s.steps })
+    return [...map.values()].sort((a, b) => b.date.localeCompare(a.date))
+  })()
+  const existing = days.find((d) => d.date === date)
 
   function pick(day: string) {
     setDate(day)
     setSaved(null)
-    const m = measurements?.find((x) => x.date === day)
+    setError(null)
+    const d = days.find((x) => x.date === day)
     setForm({
-      weightKg: m ? String(m.weightKg) : '',
-      bodyFatPct: m?.bodyFatPct == null ? '' : String(m.bodyFatPct),
-      waistCm: m?.waistCm == null ? '' : String(m.waistCm),
+      weightKg: d?.weight ? String(d.weight.weightKg) : '',
+      bodyFatPct: d?.weight?.bodyFatPct == null ? '' : String(d.weight.bodyFatPct),
+      steps: d?.steps == null ? '' : String(d.steps),
     })
-    if (m) setVisibility(m.visibility)
   }
+
+  // Open with today filled in, if it was already logged
+  const [prefilled, setPrefilled] = useState(false)
+  useEffect(() => {
+    if (data && !prefilled) {
+      setPrefilled(true)
+      pick(today())
+    }
+  }, [data, prefilled])
 
   async function submit(event: FormEvent) {
     event.preventDefault()
+    const weightKg = parseNumber(form.weightKg)
+    const steps = parseNumber(form.steps)
+    if (weightKg == null && steps == null) {
+      setError(new Error('Enter your weight, your steps or both.'))
+      return
+    }
     setBusy(true)
     setError(null)
     try {
-      await api.put<Measurement>(`/api/measurements/${date}`, {
-        weightKg: toNumber(form.weightKg),
-        bodyFatPct: toNumber(form.bodyFatPct),
-        waistCm: toNumber(form.waistCm),
-        visibility,
-      })
-      setSaved(`Saved for ${formatDate(date)}.`)
+      if (weightKg != null) {
+        await api.put<Measurement>(`/api/measurements/${date}`, { weightKg, bodyFatPct: parseNumber(form.bodyFatPct), waistCm: null })
+      }
+      if (steps != null) {
+        await api.put<StepCount>(`/api/steps/${date}`, { steps: Math.round(steps) })
+      }
+      setSaved(`Saved for ${date === today() ? 'today' : formatDate(date)}.`)
       await reload()
     } catch (err) {
       setError(err)
@@ -62,10 +80,13 @@ export default function BodyPage() {
     }
   }
 
-  async function remove(m: Measurement) {
-    if (!confirm(`Delete the measurement of ${formatDate(m.date)}?`)) return
+  async function remove() {
+    if (!existing || !confirm(`Delete everything logged on ${formatDate(date)}?`)) return
     try {
-      await api.delete(`/api/measurements/${m.date}`)
+      if (existing.weight) await api.delete(`/api/measurements/${date}`)
+      if (existing.steps != null) await api.delete(`/api/steps/${date}`)
+      setForm({ weightKg: '', bodyFatPct: '', steps: '' })
+      setSaved(null)
       await reload()
     } catch (err) {
       setError(err)
@@ -74,7 +95,6 @@ export default function BodyPage() {
 
   return (
     <>
-      <h2>Body</h2>
       <form className="card form" onSubmit={submit} data-kind="body" style={{ marginBottom: 24 }}>
         <ErrorAlert error={error} />
         {saved && (
@@ -82,64 +102,52 @@ export default function BodyPage() {
             {saved}
           </div>
         )}
-        {existing && !saved && (
-          <p className="field-hint" style={{ margin: 0 }}>
-            You already recorded {formatDate(date)}. Saving replaces that measurement.
-          </p>
-        )}
-        <div className="form-row">
-          <Field label="Date" error={fieldError(error, 'date')}>
-            {(p) => <input {...p} type="date" required max={today()} value={date} onChange={(e) => e.target.value && pick(e.target.value)} />}
-          </Field>
+        <Field label="Date" error={fieldError(error, 'date')}>
+          {(p) => <input {...p} type="date" required max={today()} value={date} onChange={(e) => e.target.value && pick(e.target.value)} />}
+        </Field>
+        <div className="form-row form-row-3">
           <Field label="Weight (kg)" error={fieldError(error, 'weightKg')}>
-            {(p) => <input {...p} type="number" inputMode="decimal" step="0.1" min={20} max={400} required value={form.weightKg} onChange={set('weightKg')} />}
+            {(p) => <input {...p} inputMode="decimal" value={form.weightKg} onChange={(e) => setForm({ ...form, weightKg: numeric(e.target.value) })} />}
+          </Field>
+          <Field label="Body fat (%)" error={fieldError(error, 'bodyFatPct')}>
+            {(p) => <input {...p} inputMode="decimal" placeholder="Optional" value={form.bodyFatPct} onChange={(e) => setForm({ ...form, bodyFatPct: numeric(e.target.value) })} />}
+          </Field>
+          <Field label="Steps" error={fieldError(error, 'steps')}>
+            {(p) => <input {...p} inputMode="numeric" value={form.steps} onChange={(e) => setForm({ ...form, steps: e.target.value.replace(/\D/g, '') })} />}
           </Field>
         </div>
-        <div className="form-row">
-          <Field label="Body fat (%)" hint="Optional" error={fieldError(error, 'bodyFatPct')}>
-            {(p) => <input {...p} type="number" inputMode="decimal" step="0.1" min={2} max={75} value={form.bodyFatPct} onChange={set('bodyFatPct')} />}
-          </Field>
-          <Field label="Waist (cm)" hint="Optional" error={fieldError(error, 'waistCm')}>
-            {(p) => <input {...p} type="number" inputMode="decimal" step="0.5" min={30} max={250} value={form.waistCm} onChange={set('waistCm')} />}
-          </Field>
-        </div>
-        <VisibilityToggle value={visibility} onChange={setVisibility} />
-        <div>
+        <div className="actions">
           <button className="btn" type="submit" disabled={busy}>
-            {busy ? 'Saving…' : 'Save measurement'}
+            {busy ? 'Saving…' : 'Save'}
           </button>
+          {existing && (
+            <button className="btn btn-danger btn-push" type="button" onClick={remove}>
+              Delete this day
+            </button>
+          )}
         </div>
       </form>
 
-      {!loading && measurements?.length === 0 && (
+      {!loading && days.length === 0 && (
         <Empty>
-          <p>No measurements yet. Weigh in at the same time of day for a fair trend.</p>
+          <p>Nothing logged yet. Weigh in at the same time of day for a fair trend.</p>
         </Empty>
       )}
       <ul className="entries">
-        {measurements?.map((m) => (
-          <li key={m.id} className="entry" data-kind="body">
-            <div className="entry-head">
-              <h3 className="entry-title">{formatNumber(m.weightKg, 2)} kg</h3>
-              <span className="entry-meta">{formatDate(m.date)}</span>
-            </div>
-            <div className="entry-meta">
-              {[
-                m.bodyFatPct != null ? `${formatNumber(m.bodyFatPct)}% body fat` : null,
-                m.waistCm != null ? `waist ${formatNumber(m.waistCm)} cm` : null,
-                m.visibility === 'Private' ? 'only you' : null,
-              ]
-                .filter(Boolean)
-                .join(', ')}
-            </div>
-            <div className="entry-actions">
-              <button className="btn btn-secondary btn-small" onClick={() => pick(m.date)}>
-                Edit
-              </button>
-              <button className="btn btn-danger btn-small" onClick={() => remove(m)}>
-                Delete
-              </button>
-            </div>
+        {days.map((d) => (
+          <li key={d.date}>
+            <button type="button" className="entry entry-button" data-kind="body" onClick={() => pick(d.date)} aria-pressed={d.date === date}>
+              <span className="entry-title">{formatDate(d.date)}</span>
+              <span className="entry-meta">
+                {[
+                  d.weight ? `${formatNumber(d.weight.weightKg, 2)} kg` : null,
+                  d.weight?.bodyFatPct != null ? `${formatNumber(d.weight.bodyFatPct)}% fat` : null,
+                  d.steps != null ? `${d.steps.toLocaleString()} steps` : null,
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
+              </span>
+            </button>
           </li>
         ))}
       </ul>

@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { api, query } from '../../api/client'
-import type { DailyTotals, Meal, MealType, Visibility } from '../../api/types'
-import { useAuth } from '../../auth/AuthContext'
-import { Empty, ErrorAlert, Field, fieldError, VisibilityToggle } from '../../components/Form'
-import { addDays, formatDate, formatNumber, formatTime, fromLocalInput, toLocalInput, today } from '../../lib/format'
+import type { DailyTotals, Meal, MealType } from '../../api/types'
+import { Empty, ErrorAlert, Field, fieldError } from '../../components/Form'
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../../components/Icons'
+import TargetMeter from '../../components/TargetMeter'
+import { addDays, formatDate, formatNumber, noonOf, parseNumber, toDateString, today } from '../../lib/format'
 import { useAsync } from '../../lib/useAsync'
+import { useTargets } from '../../lib/useTargets'
 
 const mealTypes: MealType[] = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
-
-const toNumber = (value: string) => (value.trim() === '' ? null : Number(value.replace(',', '.')))
 
 /** A sensible meal type for the current time of day. */
 function guessType(date = new Date()): MealType {
@@ -19,35 +20,35 @@ function guessType(date = new Date()): MealType {
   return 'Snack'
 }
 
+const numeric = (value: string) => value.replace(/[^\d.,]/g, '')
+
 function MealForm({ meal, day, onDone }: { meal?: Meal; day: string; onDone: () => void }) {
-  const { user } = useAuth()
-  const defaultTime = day === today() ? new Date() : new Date(`${day}T12:00`)
   const [form, setForm] = useState({
     name: meal?.name ?? '',
-    type: meal?.type ?? guessType(defaultTime),
-    eatenAt: toLocalInput(meal?.eatenAt ?? defaultTime),
+    type: meal?.type ?? guessType(),
     calories: meal ? String(meal.calories) : '',
     proteinG: meal?.proteinG == null ? '' : String(meal.proteinG),
     carbsG: meal?.carbsG == null ? '' : String(meal.carbsG),
     fatG: meal?.fatG == null ? '' : String(meal.fatG),
   })
-  const [visibility, setVisibility] = useState<Visibility>(meal?.visibility ?? user?.defaultVisibility ?? 'Friends')
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
 
-  const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value })
+  const set = (key: keyof typeof form, clean: (v: string) => string = (v) => v) => (e: { target: { value: string } }) =>
+    setForm({ ...form, [key]: clean(e.target.value) })
 
   async function submit(event: FormEvent) {
     event.preventDefault()
+    // Only the day matters; keep the original moment when the day did not change
+    const eatenAt = meal && toDateString(new Date(meal.eatenAt)) === day ? meal.eatenAt : noonOf(day)
     const body = {
       name: form.name,
       type: form.type,
-      eatenAt: fromLocalInput(form.eatenAt),
-      calories: Number(form.calories),
-      proteinG: toNumber(form.proteinG),
-      carbsG: toNumber(form.carbsG),
-      fatG: toNumber(form.fatG),
-      visibility,
+      eatenAt,
+      calories: parseNumber(form.calories),
+      proteinG: parseNumber(form.proteinG),
+      carbsG: parseNumber(form.carbsG),
+      fatG: parseNumber(form.fatG),
     }
     setBusy(true)
     setError(null)
@@ -62,45 +63,43 @@ function MealForm({ meal, day, onDone }: { meal?: Meal; day: string; onDone: () 
     }
   }
 
+  async function remove() {
+    if (!meal || !confirm(`Delete "${meal.name}"?`)) return
+    try {
+      await api.delete(`/api/meals/${meal.id}`)
+      onDone()
+    } catch (err) {
+      setError(err)
+    }
+  }
+
   return (
     <form className="card form" onSubmit={submit} data-kind="meal">
       <ErrorAlert error={error} />
-      <div className="form-row">
-        <Field label="What you ate" error={fieldError(error, 'name')}>
-          {(p) => <input {...p} required maxLength={100} placeholder="Oats with banana" value={form.name} onChange={set('name')} />}
+      <Field label="What you ate" error={fieldError(error, 'name')}>
+        {(p) => <input {...p} required maxLength={100} placeholder="Oats with banana" value={form.name} onChange={set('name')} />}
+      </Field>
+      <div className="segmented" role="group" aria-label="Meal">
+        {mealTypes.map((t) => (
+          <button key={t} type="button" aria-pressed={form.type === t} onClick={() => setForm({ ...form, type: t })}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <div className="form-row form-row-4">
+        <Field label="Calories" error={fieldError(error, 'calories')}>
+          {(p) => <input {...p} inputMode="numeric" required placeholder="kcal" value={form.calories} onChange={set('calories', (v) => v.replace(/\D/g, ''))} />}
         </Field>
-        <Field label="Meal">
-          {(p) => (
-            <select {...p} value={form.type} onChange={set('type')}>
-              {mealTypes.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          )}
+        <Field label="Protein" error={fieldError(error, 'proteinG')}>
+          {(p) => <input {...p} inputMode="decimal" placeholder="g" value={form.proteinG} onChange={set('proteinG', numeric)} />}
+        </Field>
+        <Field label="Carbs" error={fieldError(error, 'carbsG')}>
+          {(p) => <input {...p} inputMode="decimal" placeholder="g" value={form.carbsG} onChange={set('carbsG', numeric)} />}
+        </Field>
+        <Field label="Fat" error={fieldError(error, 'fatG')}>
+          {(p) => <input {...p} inputMode="decimal" placeholder="g" value={form.fatG} onChange={set('fatG', numeric)} />}
         </Field>
       </div>
-      <div className="form-row">
-        <Field label="Eaten at" error={fieldError(error, 'eatenAt')}>
-          {(p) => <input {...p} type="datetime-local" required value={form.eatenAt} onChange={set('eatenAt')} />}
-        </Field>
-        <Field label="Calories (kcal)" error={fieldError(error, 'calories')}>
-          {(p) => <input {...p} type="number" inputMode="numeric" min={0} max={10000} required value={form.calories} onChange={set('calories')} />}
-        </Field>
-      </div>
-      <div className="form-row">
-        <Field label="Protein (g)" error={fieldError(error, 'proteinG')}>
-          {(p) => <input {...p} type="number" inputMode="decimal" min={0} step="0.1" value={form.proteinG} onChange={set('proteinG')} />}
-        </Field>
-        <Field label="Carbs (g)" error={fieldError(error, 'carbsG')}>
-          {(p) => <input {...p} type="number" inputMode="decimal" min={0} step="0.1" value={form.carbsG} onChange={set('carbsG')} />}
-        </Field>
-        <Field label="Fat (g)" error={fieldError(error, 'fatG')}>
-          {(p) => <input {...p} type="number" inputMode="decimal" min={0} step="0.1" value={form.fatG} onChange={set('fatG')} />}
-        </Field>
-      </div>
-      <VisibilityToggle value={visibility} onChange={setVisibility} />
       <div className="actions">
         <button className="btn" type="submit" disabled={busy}>
           {busy ? 'Saving…' : meal ? 'Save changes' : 'Save meal'}
@@ -108,6 +107,11 @@ function MealForm({ meal, day, onDone }: { meal?: Meal; day: string; onDone: () 
         <button className="btn btn-secondary" type="button" onClick={onDone}>
           Cancel
         </button>
+        {meal && (
+          <button className="btn btn-danger btn-push" type="button" onClick={remove}>
+            Delete
+          </button>
+        )}
       </div>
     </form>
   )
@@ -116,8 +120,8 @@ function MealForm({ meal, day, onDone }: { meal?: Meal; day: string; onDone: () 
 export default function MealsPage() {
   const [day, setDay] = useState(today())
   const [editing, setEditing] = useState<Meal | 'new' | null>(null)
-  const [error, setError] = useState<unknown>(null)
-  const { data, reload, loading } = useAsync(async () => {
+  const targets = useTargets(day, day)
+  const { data, reload, loading, error } = useAsync(async () => {
     const [meals, totals] = await Promise.all([
       api.get<Meal[]>(`/api/meals${query({ date: day })}`),
       api.get<DailyTotals[]>(`/api/meals/daily-totals${query({ from: day, to: day })}`),
@@ -125,114 +129,101 @@ export default function MealsPage() {
     return { meals, totals: totals[0] ?? null }
   }, [day])
 
-  async function remove(meal: Meal) {
-    if (!confirm(`Delete "${meal.name}"?`)) return
-    try {
-      await api.delete(`/api/meals/${meal.id}`)
-      await reload()
-    } catch (err) {
-      setError(err)
-    }
-  }
-
   const done = () => {
     setEditing(null)
     void reload()
   }
 
   const totals = data?.totals
+  const dayTargets = targets.data?.targetsOn(day) ?? null
 
   return (
     <>
-      <div className="page-header">
-        <h2>Meals</h2>
-        <div className="actions">
-          <button className="btn btn-secondary btn-small" onClick={() => setDay(addDays(day, -1))} aria-label="Previous day">
-            Previous
-          </button>
-          <input
-            type="date"
-            aria-label="Day"
-            value={day}
-            max={today()}
-            onChange={(e) => e.target.value && setDay(e.target.value)}
-            style={{ width: 'auto' }}
-          />
-          <button className="btn btn-secondary btn-small" onClick={() => setDay(addDays(day, 1))} disabled={day >= today()} aria-label="Next day">
-            Next
-          </button>
-        </div>
+      <div className="day-switch">
+        <button className="icon-btn" onClick={() => setDay(addDays(day, -1))} aria-label="Previous day">
+          <ChevronLeftIcon />
+        </button>
+        <label className="day-label">
+          <span>{day === today() ? 'Today' : formatDate(day)}</span>
+          <input type="date" aria-label="Day" value={day} max={today()} onChange={(e) => e.target.value && setDay(e.target.value)} />
+        </label>
+        <button className="icon-btn" onClick={() => setDay(addDays(day, 1))} disabled={day >= today()} aria-label="Next day">
+          <ChevronRightIcon />
+        </button>
       </div>
 
-      <div className="stats" data-kind="meal" style={{ marginBottom: 16 }}>
-        <div className="stat">
-          <span className="stat-value">{totals ? totals.calories : '–'}</span>
-          <span className="stat-unit">kcal</span>
-          <span className="stat-label">{formatDate(day)}</span>
-        </div>
-        <div className="stat">
-          <span className="stat-value">{totals?.proteinG ? formatNumber(totals.proteinG, 0) : '–'}</span>
-          <span className="stat-unit">g</span>
-          <span className="stat-label">Protein</span>
-        </div>
-        <div className="stat">
-          <span className="stat-value">{totals?.carbsG ? formatNumber(totals.carbsG, 0) : '–'}</span>
-          <span className="stat-unit">g</span>
-          <span className="stat-label">Carbs</span>
-        </div>
-        <div className="stat">
-          <span className="stat-value">{totals?.fatG ? formatNumber(totals.fatG, 0) : '–'}</span>
-          <span className="stat-unit">g</span>
-          <span className="stat-label">Fat</span>
-        </div>
+      {dayTargets ? (
+        <TargetMeter targets={dayTargets} calories={totals?.calories ?? 0} proteinG={totals?.proteinG ?? 0} />
+      ) : (
+        targets.data && (
+          <p className="hint-card">
+            {targets.data.missing.length > 0 ? (
+              <>
+                Add your {targets.data.missing.join(', ')} in <Link to="/settings">Me</Link> to get daily targets.
+              </>
+            ) : (
+              <>
+                <Link to="/log/body">Log your weight</Link> to get daily targets.
+              </>
+            )}
+          </p>
+        )
+      )}
+
+      <div className="macros" data-kind="meal">
+        <span>
+          <strong>{totals ? formatNumber(totals.carbsG, 0) : 0}</strong> g carbs
+        </span>
+        <span>
+          <strong>{totals ? formatNumber(totals.fatG, 0) : 0}</strong> g fat
+        </span>
       </div>
 
       <ErrorAlert error={error} />
       {editing === 'new' ? (
         <MealForm day={day} onDone={done} />
       ) : (
-        <div className="actions" style={{ marginBottom: 16 }}>
-          <button className="btn" onClick={() => setEditing('new')}>
-            Log meal
-          </button>
-        </div>
+        <button className="btn btn-block btn-large" onClick={() => setEditing('new')}>
+          <PlusIcon size={20} /> Add food
+        </button>
       )}
 
       {!loading && data?.meals.length === 0 && editing !== 'new' && (
         <Empty>
-          <p>Nothing logged for {formatDate(day)}.</p>
+          <p>Nothing logged for {day === today() ? 'today' : formatDate(day)}.</p>
         </Empty>
       )}
 
-      <ul className="entries">
-        {data?.meals.map((meal) =>
-          editing !== 'new' && editing?.id === meal.id ? (
-            <li key={meal.id}>
-              <MealForm meal={meal} day={day} onDone={done} />
-            </li>
-          ) : (
-            <li key={meal.id} className="entry" data-kind="meal">
-              <div className="entry-head">
-                <h3 className="entry-title">{meal.name}</h3>
-                <span className="entry-meta">{meal.calories} kcal</span>
-              </div>
-              <div className="entry-meta">
-                {meal.type}, {formatTime(meal.eatenAt)}
-                {meal.proteinG != null && `, ${formatNumber(meal.proteinG)} g protein`}
-                {meal.visibility === 'Private' && ', only you'}
-              </div>
-              <div className="entry-actions">
-                <button className="btn btn-secondary btn-small" onClick={() => setEditing(meal)}>
-                  Edit
-                </button>
-                <button className="btn btn-danger btn-small" onClick={() => remove(meal)}>
-                  Delete
-                </button>
-              </div>
-            </li>
-          ),
-        )}
-      </ul>
+      {mealTypes.map((type) => {
+        const meals = data?.meals.filter((m) => m.type === type) ?? []
+        if (meals.length === 0) return null
+        return (
+          <section key={type} className="meal-group">
+            <h3>
+              {type}
+              <span className="muted">{meals.reduce((n, m) => n + m.calories, 0)} kcal</span>
+            </h3>
+            <ul className="entries">
+              {meals.map((meal) =>
+                editing !== 'new' && editing?.id === meal.id ? (
+                  <li key={meal.id}>
+                    <MealForm meal={meal} day={day} onDone={done} />
+                  </li>
+                ) : (
+                  <li key={meal.id}>
+                    <button type="button" className="entry entry-button" data-kind="meal" onClick={() => setEditing(meal)}>
+                      <span className="entry-title">{meal.name}</span>
+                      <span className="entry-meta">
+                        {meal.calories} kcal{meal.proteinG != null && `, ${formatNumber(meal.proteinG)} g protein`}
+                      </span>
+                    </button>
+                  </li>
+                ),
+              )}
+            </ul>
+          </section>
+        )
+      })}
     </>
   )
 }

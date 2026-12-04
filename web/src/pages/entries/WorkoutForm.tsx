@@ -1,278 +1,448 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, query } from '../../api/client'
-import type { ExerciseKind, Visibility, Workout, WorkoutRequest } from '../../api/types'
-import { ErrorAlert, Field, fieldError, VisibilityToggle } from '../../components/Form'
-import { fromLocalInput, toLocalInput } from '../../lib/format'
+import { api } from '../../api/client'
+import type { ExerciseKind, Workout, WorkoutRequest } from '../../api/types'
+import DurationInput from '../../components/DurationInput'
+import ExerciseDetail from '../../components/ExerciseDetail'
+import ExercisePicker, { ExerciseThumb, useExerciseLibrary } from '../../components/ExercisePicker'
+import { ErrorAlert, fieldError } from '../../components/Form'
+import { CheckIcon, ClockIcon, CloseIcon, PencilIcon, PlusIcon } from '../../components/Icons'
+import Sheet from '../../components/Sheet'
+import { kindOf, type LibraryExercise } from '../../lib/exercises'
+import { formatClock, noonOf, parseNumber, toDateString, today } from '../../lib/format'
 
 interface SetDraft {
-  reps: string
   weightKg: string
+  reps: string
+  done: boolean
 }
 
 interface ExerciseDraft {
   key: number
   name: string
+  exerciseId: string | null
   kind: ExerciseKind
   sets: SetDraft[]
-  minutes: string
+  seconds: number | null
   distanceKm: string
 }
 
-let nextKey = 1
-const newExercise = (kind: ExerciseKind = 'Strength'): ExerciseDraft => ({
-  key: nextKey++,
-  name: '',
-  kind,
-  sets: kind === 'Strength' ? [{ reps: '', weightKg: '' }] : [],
-  minutes: '',
-  distanceKm: '',
-})
+/** What a workout in progress looks like in local storage, so a reload or a locked phone loses nothing. */
+interface Draft {
+  startedAt: string
+  name: string
+  date: string
+  /** Set once the time is typed in by hand; the stopwatch then stops. */
+  manualSeconds: number | null
+  notes: string
+  exercises: ExerciseDraft[]
+}
+
+const DRAFT_KEY = 'fittrack.activeWorkout'
+
+export function loadDraft(): Draft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY)
+    return raw ? (JSON.parse(raw) as Draft) : null
+  } catch {
+    return null
+  }
+}
+
+function saveDraft(draft: Draft | null) {
+  try {
+    if (draft) localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+    else localStorage.removeItem(DRAFT_KEY)
+  } catch {
+    // storage unavailable: the workout then only lives as long as the page
+  }
+}
+
+let nextKey = Date.now()
+
+const emptySet = (): SetDraft => ({ weightKg: '', reps: '', done: false })
 
 function fromWorkout(workout: Workout): ExerciseDraft[] {
   return workout.exercises.map((x) => ({
     key: nextKey++,
     name: x.name,
+    exerciseId: x.exerciseId,
     kind: x.kind,
-    sets: x.sets.map((s) => ({ reps: String(s.reps), weightKg: String(s.weightKg) })),
-    minutes: x.durationSeconds == null ? '' : String(Math.round((x.durationSeconds / 60) * 10) / 10),
+    sets: x.sets.map((s) => ({ weightKg: s.weightKg ? String(s.weightKg) : '', reps: String(s.reps), done: true })),
+    seconds: x.durationSeconds,
     distanceKm: x.distanceKm == null ? '' : String(x.distanceKm),
   }))
 }
 
-const toNumber = (value: string) => (value.trim() === '' ? null : Number(value.replace(',', '.')))
-
-function useExerciseSuggestions(text: string) {
-  const [names, setNames] = useState<string[]>([])
+/** Seconds since the start, ticking once a second. */
+function useStopwatch(startedAt: string | null) {
+  const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
-    let cancelled = false
-    api
-      .get<string[]>(`/api/exercises/suggestions${query({ q: text })}`)
-      .then((result) => !cancelled && setNames(result))
-      .catch(() => !cancelled && setNames([]))
-    return () => {
-      cancelled = true
-    }
-  }, [text])
-  return names
+    if (!startedAt) return
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [startedAt])
+  return startedAt ? Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000)) : 0
 }
 
 interface Props {
+  /** Leave out to log a new workout. */
   workout?: Workout
-  defaultVisibility: Visibility
+  /** Name for a new workout, e.g. "Workout 12". */
+  defaultName: string
   onSaved: (workout: Workout) => void
-  onCancel: () => void
+  onDiscard: () => void
+  onDelete?: () => void
 }
 
-export default function WorkoutForm({ workout, defaultVisibility, onSaved, onCancel }: Props) {
-  const [name, setName] = useState(workout?.name ?? '')
-  const [performedAt, setPerformedAt] = useState(toLocalInput(workout?.performedAt ?? new Date()))
-  const [duration, setDuration] = useState(workout ? String(workout.durationMinutes) : '')
-  const [notes, setNotes] = useState(workout?.notes ?? '')
-  const [visibility, setVisibility] = useState<Visibility>(workout?.visibility ?? defaultVisibility)
-  const [exercises, setExercises] = useState<ExerciseDraft[]>(() => (workout ? fromWorkout(workout) : [newExercise()]))
-  const [activeName, setActiveName] = useState('')
-  const suggestions = useExerciseSuggestions(activeName)
+export default function WorkoutForm({ workout, defaultName, onSaved, onDiscard, onDelete }: Props) {
+  const isNew = !workout
+  const [draft, setDraft] = useState<Draft>(() => {
+    if (workout) {
+      return {
+        startedAt: workout.performedAt,
+        name: workout.name,
+        date: toDateString(new Date(workout.performedAt)),
+        manualSeconds: workout.durationSeconds,
+        notes: workout.notes ?? '',
+        exercises: fromWorkout(workout),
+      }
+    }
+    return (
+      loadDraft() ?? {
+        startedAt: new Date().toISOString(),
+        name: defaultName,
+        date: today(),
+        manualSeconds: null,
+        notes: '',
+        exercises: [],
+      }
+    )
+  })
+  const [picking, setPicking] = useState(false)
+  const [editingTime, setEditingTime] = useState(false)
+  const [info, setInfo] = useState<LibraryExercise | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
+  const library = useExerciseLibrary()
 
-  const update = (key: number, change: Partial<ExerciseDraft>) =>
-    setExercises((list) => list.map((x) => (x.key === key ? { ...x, ...change } : x)))
+  const running = isNew && draft.manualSeconds === null
+  const elapsed = useStopwatch(running ? draft.startedAt : null)
+  const seconds = draft.manualSeconds ?? elapsed
 
-  const updateSet = (key: number, index: number, change: Partial<SetDraft>) =>
-    setExercises((list) =>
-      list.map((x) => (x.key === key ? { ...x, sets: x.sets.map((s, i) => (i === index ? { ...s, ...change } : s)) } : x)),
-    )
+  // Keep a new workout in local storage while it is being logged
+  useEffect(() => {
+    if (isNew) saveDraft(draft)
+  }, [isNew, draft])
 
-  // A new set starts as a copy of the previous one: most sets repeat the same reps and weight
-  const addSet = (key: number) =>
-    setExercises((list) =>
-      list.map((x) => (x.key === key ? { ...x, sets: [...x.sets, x.sets.at(-1) ?? { reps: '', weightKg: '' }] } : x)),
-    )
+  const change = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }))
+  const changeExercise = (key: number, patch: Partial<ExerciseDraft>) =>
+    setDraft((d) => ({ ...d, exercises: d.exercises.map((x) => (x.key === key ? { ...x, ...patch } : x)) }))
+  const changeSet = (key: number, index: number, patch: Partial<SetDraft>) =>
+    setDraft((d) => ({
+      ...d,
+      exercises: d.exercises.map((x) => (x.key === key ? { ...x, sets: x.sets.map((s, i) => (i === index ? { ...s, ...patch } : s)) } : x)),
+    }))
 
-  const removeSet = (key: number, index: number) =>
-    setExercises((list) => list.map((x) => (x.key === key ? { ...x, sets: x.sets.filter((_, i) => i !== index) } : x)))
+  function addExercise(exercise: LibraryExercise) {
+    const kind = kindOf(exercise.category)
+    setDraft((d) => ({
+      ...d,
+      exercises: [
+        ...d.exercises,
+        { key: nextKey++, name: exercise.name, exerciseId: exercise.id, kind, sets: kind === 'Strength' ? [emptySet()] : [], seconds: null, distanceKm: '' },
+      ],
+    }))
+    setPicking(false)
+  }
+
+  // A new set starts with the numbers of the one before it: most sets repeat them
+  const addSet = (x: ExerciseDraft) => {
+    const last = x.sets.at(-1)
+    changeExercise(x.key, { sets: [...x.sets, last ? { ...last, done: false } : emptySet()] })
+  }
+
+  const toggleDone = (x: ExerciseDraft, index: number) => {
+    const set = x.sets[index]
+    if (!set.done && !(Number(set.reps) > 0)) return
+    changeSet(x.key, index, { done: !set.done })
+  }
+
+  const unticked = draft.exercises.filter((x) => x.kind === 'Strength').reduce((n, x) => n + x.sets.filter((s) => !s.done).length, 0)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
+
+    // Only ticked-off sets count; exercises left without any are dropped
+    const exercises = draft.exercises
+      .map((x) => ({ ...x, sets: x.kind === 'Strength' ? x.sets.filter((s) => s.done) : [] }))
+      .filter((x) => x.kind === 'Cardio' || x.sets.length > 0)
+
+    const fail = (message: string) => {
+      setError(new Error(message))
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+    if (exercises.length === 0) {
+      fail(draft.exercises.length === 0 ? 'Add an exercise first.' : 'Tick off the sets you did before finishing.')
+      return
+    }
+    const emptyCardio = exercises.find((x) => x.kind === 'Cardio' && !x.seconds && parseNumber(x.distanceKm) == null)
+    if (emptyCardio) {
+      fail(`Enter a time or a distance for ${emptyCardio.name}.`)
+      return
+    }
+
+    const keepTime = workout && toDateString(new Date(workout.performedAt)) === draft.date
+    const performedAt = workout && keepTime
+      ? workout.performedAt
+      : isNew && draft.date === toDateString(new Date(draft.startedAt))
+        ? draft.startedAt
+        : noonOf(draft.date)
+
     const body: WorkoutRequest = {
-      name,
-      performedAt: fromLocalInput(performedAt),
-      durationMinutes: Number(duration),
-      notes: notes.trim() || null,
-      visibility,
+      name: draft.name.trim() || defaultName,
+      performedAt,
+      durationSeconds: Math.max(1, seconds),
+      notes: draft.notes.trim() || null,
       exercises: exercises.map((x) => ({
         name: x.name,
+        exerciseId: x.exerciseId,
         kind: x.kind,
-        durationSeconds: x.kind === 'Cardio' && toNumber(x.minutes) != null ? Math.round(toNumber(x.minutes)! * 60) : null,
-        distanceKm: x.kind === 'Cardio' ? toNumber(x.distanceKm) : null,
-        sets: x.kind === 'Strength' ? x.sets.map((s) => ({ reps: Number(s.reps), weightKg: toNumber(s.weightKg) ?? 0 })) : [],
+        durationSeconds: x.kind === 'Cardio' ? x.seconds : null,
+        distanceKm: x.kind === 'Cardio' ? parseNumber(x.distanceKm) : null,
+        sets: x.sets.map((s) => ({ reps: Number(s.reps), weightKg: parseNumber(s.weightKg) ?? 0 })),
       })),
     }
 
     setBusy(true)
     setError(null)
     try {
-      const saved = workout
-        ? await api.put<Workout>(`/api/workouts/${workout.id}`, body)
-        : await api.post<Workout>('/api/workouts', body)
+      const saved = workout ? await api.put<Workout>(`/api/workouts/${workout.id}`, body) : await api.post<Workout>('/api/workouts', body)
+      if (isNew) saveDraft(null)
       onSaved(saved)
     } catch (err) {
       setError(err)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
     } finally {
       setBusy(false)
     }
   }
 
+  function discard() {
+    if (isNew && draft.exercises.length > 0 && !confirm('Discard this workout? Nothing will be saved.')) return
+    if (isNew) saveDraft(null)
+    onDiscard()
+  }
+
   return (
-    <form className="form" onSubmit={submit} data-kind="workout">
-      <ErrorAlert error={error} />
-      <Field label="Workout" error={fieldError(error, 'name')}>
-        {(p) => <input {...p} required maxLength={100} placeholder="Leg day" value={name} onChange={(e) => setName(e.target.value)} />}
-      </Field>
-      <div className="form-row">
-        <Field label="Started" error={fieldError(error, 'performedAt')}>
-          {(p) => <input {...p} type="datetime-local" required value={performedAt} onChange={(e) => setPerformedAt(e.target.value)} />}
-        </Field>
-        <Field label="Duration (min)" error={fieldError(error, 'durationMinutes')}>
-          {(p) => (
-            <input {...p} type="number" inputMode="numeric" min={1} max={600} required value={duration} onChange={(e) => setDuration(e.target.value)} />
-          )}
-        </Field>
+    <form className="workout-form" onSubmit={submit} noValidate>
+      <div className="workout-bar">
+        <input
+          className="workout-name"
+          aria-label="Workout name"
+          maxLength={100}
+          value={draft.name}
+          onChange={(e) => change({ name: e.target.value })}
+          onFocus={(e) => e.target.select()}
+        />
+        <button
+          type="button"
+          className={`clock${running ? ' is-running' : ''}`}
+          onClick={() => setEditingTime((v) => !v)}
+          aria-expanded={editingTime}
+          aria-label={`Duration ${formatClock(seconds)}. Change it`}
+        >
+          <ClockIcon size={18} />
+          <span>{formatClock(seconds)}</span>
+          <PencilIcon size={14} />
+        </button>
+        <button className="btn" type="submit" disabled={busy}>
+          {busy ? 'Saving…' : isNew ? 'Finish' : 'Save'}
+        </button>
       </div>
 
-      <datalist id="exercise-names">
-        {suggestions.map((s) => (
-          <option key={s} value={s} />
-        ))}
-      </datalist>
+      {editingTime && (
+        <div className="card time-editor">
+          <span className="field-label">Duration</span>
+          <DurationInput label="Duration" value={seconds} onChange={(s) => change({ manualSeconds: s ?? 0 })} invalid={Boolean(fieldError(error, 'durationSeconds'))} />
+          {isNew && draft.manualSeconds !== null && (
+            <button type="button" className="btn-link" onClick={() => change({ manualSeconds: null })}>
+              Go back to the stopwatch
+            </button>
+          )}
+        </div>
+      )}
 
-      {exercises.map((x, i) => (
-        <fieldset key={x.key}>
-          <legend>Exercise {i + 1}</legend>
-          <div className="form">
-            <div className="form-row">
-              <Field label="Name" error={fieldError(error, `exercises[${i}].name`)}>
-                {(p) => (
-                  <input
-                    {...p}
-                    list="exercise-names"
-                    required
-                    maxLength={100}
-                    value={x.name}
-                    onFocus={() => setActiveName(x.name)}
-                    onChange={(e) => {
-                      update(x.key, { name: e.target.value })
-                      setActiveName(e.target.value)
-                    }}
-                  />
-                )}
-              </Field>
-              <Field label="Type">
-                {(p) => (
-                  <select
-                    {...p}
-                    value={x.kind}
-                    onChange={(e) => {
-                      const kind = e.target.value as ExerciseKind
-                      update(x.key, { kind, sets: kind === 'Strength' && x.sets.length === 0 ? [{ reps: '', weightKg: '' }] : x.sets })
-                    }}
-                  >
-                    <option value="Strength">Strength</option>
-                    <option value="Cardio">Cardio</option>
-                  </select>
-                )}
-              </Field>
-            </div>
+      <ErrorAlert error={error} />
+
+      <div className="field date-field">
+        <label htmlFor="workout-date">Date</label>
+        <input id="workout-date" type="date" max={today()} value={draft.date} onChange={(e) => e.target.value && change({ date: e.target.value })} />
+      </div>
+
+      {draft.exercises.length === 0 && (
+        <div className="empty">
+          <p>Add the first exercise. The stopwatch is already running.</p>
+        </div>
+      )}
+
+      {draft.exercises.map((x, i) => {
+        const fromLibrary = x.exerciseId ? library.byId.get(x.exerciseId) : undefined
+        return (
+          <section key={x.key} className="exercise-card" aria-label={x.name}>
+            <header className="exercise-head">
+              <button
+                type="button"
+                className="exercise-title"
+                onClick={() => fromLibrary && setInfo(fromLibrary)}
+                disabled={!fromLibrary}
+                aria-label={fromLibrary ? `${x.name}: how to do it` : x.name}
+              >
+                <ExerciseThumb exercise={fromLibrary} />
+                <span>{x.name}</span>
+              </button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={`Remove ${x.name}`}
+                onClick={() => change({ exercises: draft.exercises.filter((e) => e.key !== x.key) })}
+              >
+                <CloseIcon size={18} />
+              </button>
+            </header>
 
             {x.kind === 'Strength' ? (
-              <div className="form" role="group" aria-label={`Sets of exercise ${i + 1}`}>
+              <>
                 {fieldError(error, `exercises[${i}].sets`) && <span className="field-error">{fieldError(error, `exercises[${i}].sets`)}</span>}
-                {x.sets.map((s, j) => (
-                  <div className="set-row" key={j}>
-                    <span className="set-number" aria-label={`Set ${j + 1}`}>
-                      {j + 1}
+                <div className="set-table" role="table" aria-label={`Sets of ${x.name}`}>
+                  <div className="set-row set-head" role="row">
+                    <span role="columnheader">Set</span>
+                    <span role="columnheader">kg</span>
+                    <span role="columnheader">Reps</span>
+                    <span role="columnheader" className="visually-hidden">
+                      Done
                     </span>
-                    <input
-                      aria-label={`Set ${j + 1} reps`}
-                      aria-invalid={Boolean(fieldError(error, `exercises[${i}].sets[${j}].reps`))}
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      placeholder="Reps"
-                      required
-                      value={s.reps}
-                      onChange={(e) => updateSet(x.key, j, { reps: e.target.value })}
-                    />
-                    <input
-                      aria-label={`Set ${j + 1} weight in kg`}
-                      type="number"
-                      inputMode="decimal"
-                      min={0}
-                      step="0.25"
-                      placeholder="kg"
-                      value={s.weightKg}
-                      onChange={(e) => updateSet(x.key, j, { weightKg: e.target.value })}
-                    />
-                    <button type="button" className="btn btn-secondary btn-small" onClick={() => removeSet(x.key, j)} aria-label={`Remove set ${j + 1}`}>
+                    <span role="columnheader" className="visually-hidden">
                       Remove
-                    </button>
+                    </span>
                   </div>
-                ))}
-                <div>
-                  <button type="button" className="btn btn-secondary btn-small" onClick={() => addSet(x.key)}>
-                    Add set
-                  </button>
+                  {x.sets.map((s, j) => (
+                    <div key={j} className={`set-row${s.done ? ' is-done' : ''}`} role="row">
+                      <span role="cell" className="set-number">
+                        {j + 1}
+                      </span>
+                      <span role="cell">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          aria-label={`Set ${j + 1}, kg`}
+                          placeholder="0"
+                          value={s.weightKg}
+                          onChange={(e) => changeSet(x.key, j, { weightKg: e.target.value.replace(/[^\d.,]/g, '') })}
+                        />
+                      </span>
+                      <span role="cell">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          aria-label={`Set ${j + 1}, reps`}
+                          placeholder="0"
+                          value={s.reps}
+                          onChange={(e) => changeSet(x.key, j, { reps: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+                        />
+                      </span>
+                      <span role="cell">
+                        <button
+                          type="button"
+                          className="tick"
+                          aria-pressed={s.done}
+                          aria-label={`Set ${j + 1} done`}
+                          disabled={!s.done && !(Number(s.reps) > 0)}
+                          onClick={() => toggleDone(x, j)}
+                        >
+                          <CheckIcon size={18} />
+                        </button>
+                      </span>
+                      <span role="cell">
+                        <button
+                          type="button"
+                          className="icon-btn icon-btn-small"
+                          aria-label={`Remove set ${j + 1}`}
+                          onClick={() => changeExercise(x.key, { sets: x.sets.filter((_, k) => k !== j) })}
+                        >
+                          <CloseIcon size={14} />
+                        </button>
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              </div>
-            ) : (
-              <div className="form-row">
-                <Field label="Time (min)" error={fieldError(error, `exercises[${i}].durationSeconds`)}>
-                  {(p) => (
-                    <input {...p} type="number" inputMode="decimal" min={0} step="0.5" value={x.minutes} onChange={(e) => update(x.key, { minutes: e.target.value })} />
-                  )}
-                </Field>
-                <Field label="Distance (km)" error={fieldError(error, `exercises[${i}].distanceKm`)}>
-                  {(p) => (
-                    <input {...p} type="number" inputMode="decimal" min={0} step="0.01" value={x.distanceKm} onChange={(e) => update(x.key, { distanceKm: e.target.value })} />
-                  )}
-                </Field>
-              </div>
-            )}
-
-            {exercises.length > 1 && (
-              <div>
-                <button type="button" className="btn-link" onClick={() => setExercises((list) => list.filter((e) => e.key !== x.key))}>
-                  Remove this exercise
+                <button type="button" className="btn btn-secondary btn-block btn-small" onClick={() => addSet(x)}>
+                  <PlusIcon size={16} /> Add set
                 </button>
+              </>
+            ) : (
+              <div className="cardio-row">
+                <div className="field">
+                  <span className="field-label">Time</span>
+                  <DurationInput
+                    label={`${x.name} time`}
+                    value={x.seconds}
+                    onChange={(s) => changeExercise(x.key, { seconds: s })}
+                    invalid={Boolean(fieldError(error, `exercises[${i}].durationSeconds`))}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor={`distance-${x.key}`}>Distance (km)</label>
+                  <input
+                    id={`distance-${x.key}`}
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="0"
+                    value={x.distanceKm}
+                    onChange={(e) => changeExercise(x.key, { distanceKm: e.target.value.replace(/[^\d.,]/g, '') })}
+                  />
+                </div>
+                {fieldError(error, `exercises[${i}].durationSeconds`) && (
+                  <span className="field-error">{fieldError(error, `exercises[${i}].durationSeconds`)}</span>
+                )}
               </div>
             )}
-          </div>
-        </fieldset>
-      ))}
+          </section>
+        )
+      })}
 
-      {fieldError(error, 'exercises') && <span className="field-error">{fieldError(error, 'exercises')}</span>}
-      <div className="actions">
-        <button type="button" className="btn btn-secondary" onClick={() => setExercises((list) => [...list, newExercise()])}>
-          Add strength exercise
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={() => setExercises((list) => [...list, newExercise('Cardio')])}>
-          Add cardio
-        </button>
+      <button type="button" className="btn btn-block add-exercise" onClick={() => setPicking(true)}>
+        <PlusIcon size={18} /> Add exercise
+      </button>
+
+      <div className="field">
+        <label htmlFor="workout-notes">Notes</label>
+        <textarea id="workout-notes" maxLength={1000} rows={2} value={draft.notes} onChange={(e) => change({ notes: e.target.value })} />
       </div>
 
-      <Field label="Notes" error={fieldError(error, 'notes')}>
-        {(p) => <textarea {...p} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />}
-      </Field>
-      <VisibilityToggle value={visibility} onChange={setVisibility} />
+      {unticked > 0 && (
+        <p className="small muted">
+          {unticked} set{unticked === 1 ? ' is' : 's are'} not ticked off and will be left out.
+        </p>
+      )}
 
-      <div className="actions">
+      <div className="actions form-foot">
         <button className="btn" type="submit" disabled={busy}>
-          {busy ? 'Saving…' : workout ? 'Save changes' : 'Save workout'}
+          {busy ? 'Saving…' : isNew ? 'Finish workout' : 'Save changes'}
         </button>
-        <button className="btn btn-secondary" type="button" onClick={onCancel}>
-          Cancel
+        <button type="button" className="btn btn-secondary" onClick={discard}>
+          {isNew ? 'Discard' : 'Cancel'}
         </button>
+        {onDelete && (
+          <button type="button" className="btn btn-danger btn-push" onClick={onDelete}>
+            Delete workout
+          </button>
+        )}
       </div>
+
+      <ExercisePicker open={picking} onClose={() => setPicking(false)} onPick={addExercise} />
+      <Sheet title={info?.name ?? ''} open={info !== null} onClose={() => setInfo(null)}>
+        {info && <ExerciseDetail exercise={info} />}
+      </Sheet>
     </form>
   )
 }

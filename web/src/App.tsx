@@ -4,14 +4,12 @@ import Layout from './components/Layout'
 import BodyPage from './pages/entries/BodyPage'
 import LogPage from './pages/entries/LogPage'
 import MealsPage from './pages/entries/MealsPage'
-import WorkoutsPage, { WorkoutEditorPage } from './pages/entries/WorkoutsPage'
+import WorkoutsPage, { WorkoutDetailPage, WorkoutEditorPage } from './pages/entries/WorkoutsPage'
 import FeedPage from './pages/feed/FeedPage'
 import FriendProfilePage from './pages/friends/FriendProfilePage'
 import FriendsPage from './pages/friends/FriendsPage'
 import LoginPage from './pages/LoginPage'
 import DashboardPage from './pages/progress/DashboardPage'
-import GoalsPage from './pages/progress/GoalsPage'
-import ProgressPage from './pages/progress/ProgressPage'
 import RegisterPage from './pages/RegisterPage'
 import SettingsPage from './pages/settings/SettingsPage'
 
@@ -31,10 +29,9 @@ export default function App() {
             <Route path="meals" element={<MealsPage />} />
             <Route path="body" element={<BodyPage />} />
           </Route>
-          <Route path="progress" element={<ProgressPage />}>
-            <Route index element={<DashboardPage />} />
-            <Route path="goals" element={<GoalsPage />} />
-          </Route>
+          <Route path="workouts/:id" element={<WorkoutDetailPage />} />
+          <Route path="progress" element={<DashboardPage />} />
+          <Route path="progress/*" element={<Navigate to="/progress" replace />} />
           <Route path="friends" element={<FriendsPage />} />
           <Route path="friends/:id" element={<FriendProfilePage />} />
           <Route path="settings" element={<SettingsPage />} />

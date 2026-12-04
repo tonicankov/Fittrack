@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { api } from '../../api/client'
 import type { Friend, FriendRequest, Invite } from '../../api/types'
 import { Empty, ErrorAlert, Field, fieldError } from '../../components/Form'
-import { formatDate, initials } from '../../lib/format'
+import Avatar from '../../components/Avatar'
+import { formatDate } from '../../lib/format'
 import { useHubEvent } from '../../lib/feedHub'
 import { useAsync } from '../../lib/useAsync'
 
@@ -46,9 +47,6 @@ function InviteSection() {
           Create invite
         </button>
       </div>
-      <p className="muted">
-        Send the link to someone you train with. It works once and expires after 7 days. When they join, you become friends.
-      </p>
       <ErrorAlert error={error} />
       <ul className="entries">
         {open.map((invite) => (
@@ -151,23 +149,16 @@ export default function FriendsPage() {
         <h2>Your friends</h2>
         {!friends.loading && friends.data?.length === 0 && (
           <Empty>
-            <p>No friends yet. Invite someone below, or add a member by e-mail address.</p>
+            <p>No friends yet.</p>
           </Empty>
         )}
         <ul className="entries">
           {friends.data?.map((f) => (
-            <li key={f.userId} className="entry">
-              <div className="post">
-                <span className="avatar" aria-hidden="true">
-                  {initials(f.displayName)}
-                </span>
-                <div>
-                  <Link to={`/friends/${f.userId}`} className="entry-title">
-                    {f.displayName}
-                  </Link>
-                  <div className="entry-meta">Friends since {formatDate(f.since.slice(0, 10))}</div>
-                </div>
-              </div>
+            <li key={f.userId} className="entry entry-tight">
+              <Link to={`/friends/${f.userId}`} className="person">
+                <Avatar name={f.displayName} url={f.avatarUrl} />
+                <span className="entry-title">{f.displayName}</span>
+              </Link>
             </li>
           ))}
         </ul>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, formatDuration, initials, parseDate, timeAgo, toDateString } from './format'
+import { addDays, formatClock, formatDuration, formatLength, parseNumber, splitClock, initials, parseDate, timeAgo, toDateString } from './format'
 
 describe('calendar dates', () => {
   it('parses a date at local midnight so the day does not shift', () => {
@@ -42,5 +42,28 @@ describe('small formatters', () => {
     expect(initials('Antoniy Tsankov')).toBe('AT')
     expect(initials('nadia')).toBe('N')
     expect(initials('Anna Maria van Dijk')).toBe('AM')
+  })
+})
+
+describe('durations', () => {
+  it('shows a stopwatch reading', () => {
+    expect(formatClock(0)).toBe('0:00:00')
+    expect(formatClock(3725)).toBe('1:02:05')
+    expect(splitClock(3725)).toEqual({ h: 1, m: 2, s: 5 })
+  })
+
+  it('shows a readable length', () => {
+    expect(formatLength(40)).toBe('40 s')
+    expect(formatLength(2700)).toBe('45 min')
+    expect(formatLength(3600)).toBe('1 h')
+    expect(formatLength(3900)).toBe('1 h 5 min')
+  })
+})
+
+describe('parseNumber', () => {
+  it('accepts commas and rejects junk', () => {
+    expect(parseNumber('82,5')).toBe(82.5)
+    expect(parseNumber(' ')).toBeNull()
+    expect(parseNumber('abc')).toBeNull()
   })
 })

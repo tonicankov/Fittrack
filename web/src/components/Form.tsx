@@ -1,6 +1,5 @@
 import { useId, type ReactNode } from 'react'
 import { ApiError } from '../api/client'
-import type { Visibility } from '../api/types'
 
 interface FieldProps {
   label: string
@@ -39,7 +38,9 @@ export function ErrorAlert({ error }: { error: unknown }) {
       ? Object.keys(error.fieldErrors).length > 0
         ? 'Some fields need a fix. See the messages below each field.'
         : error.message
-      : 'Something went wrong. Try again.'
+      : error instanceof Error && error.message
+        ? error.message
+        : 'Something went wrong. Try again.'
   return (
     <div className="alert" role="alert">
       {message}
@@ -49,22 +50,6 @@ export function ErrorAlert({ error }: { error: unknown }) {
 
 export function fieldError(error: unknown, name: string): string | undefined {
   return error instanceof ApiError ? error.field(name) : undefined
-}
-
-export function VisibilityToggle({ value, onChange }: { value: Visibility; onChange: (value: Visibility) => void }) {
-  return (
-    <div className="field">
-      <span className="field-label">Who can see this</span>
-      <div className="segmented" role="group" aria-label="Who can see this">
-        <button type="button" aria-pressed={value === 'Friends'} onClick={() => onChange('Friends')}>
-          Friends
-        </button>
-        <button type="button" aria-pressed={value === 'Private'} onClick={() => onChange('Private')}>
-          Only me
-        </button>
-      </div>
-    </div>
-  )
 }
 
 export function Empty({ children }: { children: ReactNode }) {

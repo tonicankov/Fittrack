@@ -1,20 +1,22 @@
 # FitTrack
 
-A small social fitness tracker for a group of friends. Log workouts set by set, meals with calories and macros, and body weight; set goals; follow what your friends share in a live feed; and see your progress on a dashboard.
+A small social fitness tracker for a group of friends. Log workouts set by set, food with calories and macros, and body weight and steps; set a target weight and get daily calorie and protein targets from it; follow what your friends share in a live feed; and see your progress on a dashboard.
 
 **Stack:** C# · ASP.NET Core 10 (minimal APIs) · Entity Framework Core 10 · MySQL 8.4 · SignalR · React 18 + TypeScript (Vite) · Recharts · Docker · xUnit + Testcontainers · GitHub Actions
 
 ## Features
 
 - **Invite-only accounts.** Members create invite links; whoever joins with one becomes their friend automatically. JWT authentication, passwords hashed with PBKDF2.
-- **Workouts** with ordered exercises: strength exercises as individual sets (reps × kg), cardio as time and/or distance. Exercise names are suggested from your own history.
-- **Meals** with calories and optional protein, carbs and fat, totalled per day in your own time zone.
-- **Body measurements**: weight, body fat and waist, one per day.
-- **Goals**: target weight, workouts per week, daily calories and daily protein, with progress computed from what you log. Reaching a shared goal is posted to the feed.
-- **Privacy per entry.** Every workout, meal, measurement and goal is either *Private* or visible to *Friends*, with a default you choose. Anything you may not see returns 404, exactly like something that does not exist.
-- **Live feed.** Shared workouts and achieved goals appear in your friends' feeds the moment they are saved, over SignalR.
-- **Progress dashboard**: weight trend against your target, workouts per week, weekly strength volume, and daily calories and protein.
-- **Your data is yours**: download everything as JSON, or delete your account and all data.
+- **Workouts** like a gym logbook: a stopwatch runs from the moment you start (or type the time in), you add exercises from a library of about 750, enter kg and reps per set and tick each set off as you finish it.
+- **Exercise library** from the public-domain [free-exercise-db](https://github.com/yuhonas/free-exercise-db), sorted into strength, calisthenics and cardio. Each exercise shows its start and end photos in turn as the movement, the muscles it trains on a body diagram, and step-by-step instructions.
+- **Food** with calories and optional protein, carbs and fat, per day.
+- **Body**: weight and body fat, and daily steps.
+- **One goal: a target weight.** From sex, age, height, how active your normal day is, your logged steps and your last 7 days of workouts, the app works out what you burn and sets a daily calorie target (a deficit to lose, a surplus to gain) and a protein target. See `web/src/lib/nutrition.ts`.
+- **Calendars** in the feed: the days you trained, and the days your diet was on track (at least 85% of the protein target, and calories within −10%/+20% of target when gaining, −20%/+10% when losing).
+- **Live feed.** Workouts appear in your friends' feeds the moment they are saved, over SignalR, and open to show every set.
+- **Profile pictures**, cropped and scaled in the browser before upload.
+- **Progress dashboard**: today's targets against what you ate, weight trend against your target, workouts per week and weight lifted per week.
+- **Light and dark** themes that follow the phone.
 
 ## Run it
 
@@ -98,12 +100,14 @@ src/FitTrack.Api/
   Auth/          JWT options and token creation
   Common/        problem-details errors, validation, time zones, paging
   Features/      one folder per area: endpoints, service, request/response models
-    Accounts/ Invites/ Friends/ Workouts/ Meals/ Measurements/ Goals/ Feed/ Stats/
+    Accounts/ Invites/ Friends/ Workouts/ Meals/ Measurements/ Steps/ Goals/ Feed/ Stats/
 tests/FitTrack.Api.Tests/
   ApiFactory.cs  boots the API against a throwaway MySQL container
 web/
   src/api/       typed fetch client and DTO types
   src/pages/     feed, logging, progress, friends, settings
+  src/lib/       calorie targets (nutrition.ts), exercise library, formatting
+  public/exercises.json  the exercise library, built by scripts/build-exercises.py
   nginx.conf     serves the build and proxies /api and /hubs in Docker
 ```
 
@@ -115,6 +119,15 @@ web/
 - **Times are UTC, days are local.** Timestamps are stored in UTC; "today" and "this week" are evaluated in each member's own time zone, so a late-night snack counts for the right day.
 - **Friends see goal progress, not the numbers behind it.** Progress can come from private entries, so for someone else's goal the API returns the percentage but hides current and starting values.
 - **The dashboard is computed on demand** from the member's own entries and is never shown to anyone else.
+
+## Updating the exercise library
+
+```bash
+git clone --depth 1 https://github.com/yuhonas/free-exercise-db.git /tmp/free-exercise-db
+python3 web/scripts/build-exercises.py /tmp/free-exercise-db/dist/exercises.json web/public/exercises.json
+```
+
+The photos are loaded straight from that repository on GitHub, so they are not part of this one.
 
 ## Not in this version
 

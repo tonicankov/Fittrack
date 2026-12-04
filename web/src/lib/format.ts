@@ -66,10 +66,49 @@ export function formatNumber(value: number, decimals = 1): string {
   return Number(value.toFixed(decimals)).toLocaleString(undefined, { maximumFractionDigits: decimals })
 }
 
+/** Cardio times: "12 min" or "12:30 min". */
 export function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60)
   const s = seconds % 60
   return s === 0 ? `${m} min` : `${m}:${String(s).padStart(2, '0')} min`
+}
+
+/** A stopwatch reading: "0:45:07", "1:02:00". */
+export function formatClock(totalSeconds: number): string {
+  const t = Math.max(0, Math.floor(totalSeconds))
+  const h = Math.floor(t / 3600)
+  const m = Math.floor((t % 3600) / 60)
+  const s = t % 60
+  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
+
+/** "1 h 5 min", "45 min", "40 s". */
+export function formatLength(totalSeconds: number): string {
+  if (totalSeconds < 60) return `${totalSeconds} s`
+  const minutes = Math.round(totalSeconds / 60)
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  if (h === 0) return `${m} min`
+  return m === 0 ? `${h} h` : `${h} h ${m} min`
+}
+
+/** Splits seconds into hours, minutes and seconds. */
+export function splitClock(totalSeconds: number): { h: number; m: number; s: number } {
+  const t = Math.max(0, Math.floor(totalSeconds))
+  return { h: Math.floor(t / 3600), m: Math.floor((t % 3600) / 60), s: t % 60 }
+}
+
+/** Parses a typed number, accepting a comma as the decimal point. Blank or invalid gives null. */
+export function parseNumber(value: string): number | null {
+  const text = value.trim().replace(',', '.')
+  if (text === '') return null
+  const n = Number(text)
+  return Number.isFinite(n) ? n : null
+}
+
+/** Noon on a calendar date, as ISO: safely inside that day in any time zone near the member's. */
+export function noonOf(date: string): string {
+  return new Date(`${date}T12:00:00`).toISOString()
 }
 
 export function initials(name: string): string {

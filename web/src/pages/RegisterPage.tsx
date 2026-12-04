@@ -42,7 +42,7 @@ export default function RegisterPage() {
           <Field label="Invite code" error={fieldError(error, 'inviteCode')}>
             {(p) => <input {...p} required autoCapitalize="characters" value={form.inviteCode} onChange={set('inviteCode')} />}
           </Field>
-          <Field label="Your name" hint="This is what your friends see." error={fieldError(error, 'displayName')}>
+          <Field label="Your name" error={fieldError(error, 'displayName')}>
             {(p) => <input {...p} required maxLength={50} autoComplete="name" value={form.displayName} onChange={set('displayName')} />}
           </Field>
           <Field label="E-mail address" error={fieldError(error, 'email')}>

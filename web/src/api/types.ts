@@ -7,6 +7,8 @@ export type MealType = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack'
 export type GoalMetric = 'BodyWeight' | 'WorkoutsPerWeek' | 'DailyCalories' | 'DailyProtein'
 export type GoalStatus = 'Active' | 'Achieved' | 'Archived'
 export type PostType = 'WorkoutLogged' | 'GoalAchieved' | 'WeeklyTargetMet'
+export type Sex = 'Female' | 'Male'
+export type ActivityLevel = 'Sedentary' | 'Light' | 'Active' | 'VeryActive'
 
 export interface Me {
   id: string
@@ -15,6 +17,11 @@ export interface Me {
   timeZone: string
   defaultVisibility: Visibility
   createdAt: string
+  sex: Sex | null
+  birthYear: number | null
+  heightCm: number | null
+  activityLevel: ActivityLevel | null
+  avatarUrl: string | null
 }
 
 export interface AuthResponse {
@@ -38,6 +45,7 @@ export interface ExerciseDto {
   id: string
   position: number
   name: string
+  exerciseId: string | null
   kind: ExerciseKind
   durationSeconds: number | null
   distanceKm: number | null
@@ -49,21 +57,33 @@ export interface Workout {
   userId: string
   name: string
   performedAt: string
-  durationMinutes: number
+  durationSeconds: number
   notes: string | null
   visibility: Visibility
   createdAt: string
   exercises: ExerciseDto[]
 }
 
+export interface WorkoutDaySummary {
+  id: string
+  date: string
+  durationSeconds: number
+  cardioSeconds: number
+}
+
+export interface StepCount {
+  date: string
+  steps: number
+}
+
 export interface WorkoutRequest {
   name: string
   performedAt: string
-  durationMinutes: number
+  durationSeconds: number
   notes: string | null
-  visibility: Visibility
   exercises: {
     name: string
+    exerciseId: string | null
     kind: ExerciseKind
     durationSeconds: number | null
     distanceKm: number | null
@@ -131,6 +151,7 @@ export interface Friend {
   userId: string
   displayName: string
   since: string
+  avatarUrl: string | null
 }
 
 export interface FriendRequest {
@@ -147,6 +168,7 @@ export interface UserProfile {
   isSelf: boolean
   isFriend: boolean
   friendsSince: string | null
+  avatarUrl: string | null
 }
 
 export interface Invite {
@@ -169,6 +191,7 @@ export interface Post {
   workoutId: string | null
   goalId: string | null
   createdAt: string
+  authorAvatarUrl: string | null
 }
 
 export interface WeightTrend {
@@ -184,10 +207,4 @@ export interface WorkoutsPerWeek {
 export interface WeekVolume {
   weekStart: string
   volumeKg: number
-}
-
-export interface Nutrition {
-  days: { date: string; calories: number | null; proteinG: number | null }[]
-  caloriesTarget: number | null
-  proteinTarget: number | null
 }

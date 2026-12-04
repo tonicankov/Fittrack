@@ -3,7 +3,8 @@ import { api, query } from '../../api/client'
 import type { Goal, Meal, Measurement, Page, UserProfile, Workout } from '../../api/types'
 import GoalCard from '../../components/GoalCard'
 import { ErrorAlert } from '../../components/Form'
-import { formatDate, formatNumber, formatTime, initials } from '../../lib/format'
+import Avatar from '../../components/Avatar'
+import { formatDate, formatNumber } from '../../lib/format'
 import { useAsync } from '../../lib/useAsync'
 import { WorkoutCard } from '../entries/WorkoutsPage'
 
@@ -32,14 +33,13 @@ export default function FriendProfilePage() {
   }
 
   const { profile, goals, workouts, measurements, meals } = data
-  const nothingShared = goals.length + workouts.length + measurements.length + meals.length === 0
+  const weightGoals = goals.filter((g) => g.metric === 'BodyWeight' && g.status !== 'Archived')
+  const nothingShared = weightGoals.length + workouts.length + measurements.length + meals.length === 0
 
   return (
     <main className="page">
-      <div className="post" style={{ alignItems: 'center', marginBottom: 24 }}>
-        <span className="avatar" aria-hidden="true" style={{ width: 56, height: 56, fontSize: '1.5rem' }}>
-          {initials(profile.displayName)}
-        </span>
+      <div className="person" style={{ marginBottom: 24 }}>
+        <Avatar name={profile.displayName} url={profile.avatarUrl} size={64} />
         <div>
           <h1 style={{ margin: 0 }}>{profile.displayName}</h1>
           {profile.friendsSince && <span className="muted">Friends since {formatDate(profile.friendsSince.slice(0, 10))}</span>}
@@ -48,11 +48,11 @@ export default function FriendProfilePage() {
 
       {nothingShared && <p className="muted">{profile.displayName} has not shared anything with friends yet.</p>}
 
-      {goals.length > 0 && (
+      {weightGoals.length > 0 && (
         <section className="section">
-          <h2>Goals</h2>
+          <h2>Goal</h2>
           <ul className="entries">
-            {goals.filter((g) => g.status !== 'Archived').map((g) => (
+            {weightGoals.map((g) => (
               <GoalCard key={g.id} goal={g} />
             ))}
           </ul>
@@ -80,9 +80,7 @@ export default function FriendProfilePage() {
                   <span className="entry-title">{m.name}</span>
                   <span className="entry-meta">{m.calories} kcal</span>
                 </div>
-                <div className="entry-meta">
-                  {m.type}, {formatTime(m.eatenAt)}
-                </div>
+                <div className="entry-meta">{m.type}</div>
               </li>
             ))}
           </ul>
