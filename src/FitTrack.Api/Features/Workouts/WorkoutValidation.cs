@@ -12,7 +12,7 @@ public static class WorkoutValidation
     {
         var v = new Validator()
             .Text("name", request.Name, 100)
-            .Range("durationMinutes", request.DurationMinutes, 1, 600)
+            .Range("durationSeconds", request.DurationSeconds, 1, 86_400)
             .Text("notes", request.Notes, 1000, required: false);
 
         if (request.PerformedAt is { } performedAt
@@ -47,7 +47,8 @@ public static class WorkoutValidation
             return;
         }
 
-        v.Text($"{path}.name", exercise.Name, 100);
+        v.Text($"{path}.name", exercise.Name, 100)
+         .Text($"{path}.exerciseId", exercise.ExerciseId, 100, required: false);
 
         switch (exercise.Kind)
         {

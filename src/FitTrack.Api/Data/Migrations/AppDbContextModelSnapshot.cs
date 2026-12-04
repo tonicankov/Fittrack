@@ -307,11 +307,47 @@ namespace FitTrack.Api.Data.Migrations
                     b.ToTable("Meals");
                 });
 
+            modelBuilder.Entity("FitTrack.Api.Domain.StepCount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Steps")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("StepCounts");
+                });
+
             modelBuilder.Entity("FitTrack.Api.Domain.User", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
+
+                    b.Property<string>("ActivityLevel")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<DateTime?>("AvatarUpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("BirthYear")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
@@ -331,10 +367,18 @@ namespace FitTrack.Api.Data.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("varchar(256)");
 
+                    b.Property<decimal?>("HeightCm")
+                        .HasPrecision(5, 1)
+                        .HasColumnType("decimal(5,1)");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("varchar(256)");
+
+                    b.Property<string>("Sex")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
 
                     b.Property<string>("TimeZone")
                         .IsRequired()
@@ -349,6 +393,25 @@ namespace FitTrack.Api.Data.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("FitTrack.Api.Domain.UserAvatar", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("mediumblob");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserAvatars");
+                });
+
             modelBuilder.Entity("FitTrack.Api.Domain.Workout", b =>
                 {
                     b.Property<Guid>("Id")
@@ -358,7 +421,7 @@ namespace FitTrack.Api.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<int>("DurationMinutes")
+                    b.Property<int>("DurationSeconds")
                         .HasColumnType("int");
 
                     b.Property<string>("Name")
@@ -400,6 +463,10 @@ namespace FitTrack.Api.Data.Migrations
 
                     b.Property<int?>("DurationSeconds")
                         .HasColumnType("int");
+
+                    b.Property<string>("ExerciseId")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
 
                     b.Property<string>("Kind")
                         .IsRequired()
@@ -503,6 +570,24 @@ namespace FitTrack.Api.Data.Migrations
                     b.HasOne("FitTrack.Api.Domain.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FitTrack.Api.Domain.StepCount", b =>
+                {
+                    b.HasOne("FitTrack.Api.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FitTrack.Api.Domain.UserAvatar", b =>
+                {
+                    b.HasOne("FitTrack.Api.Domain.User", null)
+                        .WithOne()
+                        .HasForeignKey("FitTrack.Api.Domain.UserAvatar", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

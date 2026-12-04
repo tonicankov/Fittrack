@@ -15,14 +15,14 @@ public sealed class FriendshipService(AppDbContext db, IFeedNotifier notifier, T
                 from f in db.Friendships
                 where f.Status == FriendshipStatus.Accepted && f.RequesterId == userId
                 join u in db.Users on f.AddresseeId equals u.Id
-                select new FriendDto(u.Id, u.DisplayName, f.RespondedAt ?? f.CreatedAt))
+                select new FriendDto(u.Id, u.DisplayName, f.RespondedAt ?? f.CreatedAt, AvatarUrls.For(u.Id, u.AvatarUpdatedAt)))
             .ToListAsync(ct);
 
         var asAddressee = await (
                 from f in db.Friendships
                 where f.Status == FriendshipStatus.Accepted && f.AddresseeId == userId
                 join u in db.Users on f.RequesterId equals u.Id
-                select new FriendDto(u.Id, u.DisplayName, f.RespondedAt ?? f.CreatedAt))
+                select new FriendDto(u.Id, u.DisplayName, f.RespondedAt ?? f.CreatedAt, AvatarUrls.For(u.Id, u.AvatarUpdatedAt)))
             .ToListAsync(ct);
 
         return asRequester.Concat(asAddressee).OrderBy(f => f.DisplayName, StringComparer.OrdinalIgnoreCase).ToList();
@@ -119,9 +119,9 @@ public sealed class FriendshipService(AppDbContext db, IFeedNotifier notifier, T
         var requester = await db.Users.AsNoTracking().SingleAsync(u => u.Id == request.RequesterId, ct);
         var accepter = await db.Users.AsNoTracking().SingleAsync(u => u.Id == userId, ct);
         await notifier.FriendRequestAcceptedAsync(requester.Id,
-            new FriendDto(accepter.Id, accepter.DisplayName, request.RespondedAt.Value), ct);
+            new FriendDto(accepter.Id, accepter.DisplayName, request.RespondedAt.Value, AvatarUrls.For(accepter.Id, accepter.AvatarUpdatedAt)), ct);
 
-        return new FriendDto(requester.Id, requester.DisplayName, request.RespondedAt.Value);
+        return new FriendDto(requester.Id, requester.DisplayName, request.RespondedAt.Value, AvatarUrls.For(requester.Id, requester.AvatarUpdatedAt));
     }
 
     /// <summary>Declines an incoming request, or cancels an outgoing one.</summary>
@@ -156,7 +156,8 @@ public sealed class FriendshipService(AppDbContext db, IFeedNotifier notifier, T
 
         if (userId == viewerId)
         {
-            return new UserProfileDto(user.Id, user.DisplayName, IsSelf: true, IsFriend: false, FriendsSince: null);
+            return new UserProfileDto(user.Id, user.DisplayName, IsSelf: true, IsFriend: false, FriendsSince: null,
+                AvatarUrl: AvatarUrls.For(user.Id, user.AvatarUpdatedAt));
         }
 
         var friendship = await FindBetweenAsync(viewerId, userId, ct);
@@ -166,7 +167,7 @@ public sealed class FriendshipService(AppDbContext db, IFeedNotifier notifier, T
         }
 
         return new UserProfileDto(user.Id, user.DisplayName, IsSelf: false, IsFriend: true,
-            FriendsSince: friendship.RespondedAt ?? friendship.CreatedAt);
+            FriendsSince: friendship.RespondedAt ?? friendship.CreatedAt, AvatarUrl: AvatarUrls.For(user.Id, user.AvatarUpdatedAt));
     }
 
     private Task<Friendship?> FindBetweenAsync(Guid a, Guid b, CancellationToken ct) =>

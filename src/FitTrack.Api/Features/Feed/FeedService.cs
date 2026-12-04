@@ -28,8 +28,10 @@ public sealed class FeedService(
         db.ActivityPosts.Add(post);
         await db.SaveChangesAsync(ct);
 
-        var authorName = await db.Users.Where(u => u.Id == post.UserId).Select(u => u.DisplayName).SingleAsync(ct);
-        var dto = PostDto.From(post, authorName);
+        var author = await db.Users.Where(u => u.Id == post.UserId)
+            .Select(u => new { u.DisplayName, u.AvatarUpdatedAt })
+            .SingleAsync(ct);
+        var dto = PostDto.From(post, author.DisplayName, author.AvatarUpdatedAt);
         await notifier.PostCreatedAsync(await AudienceAsync(post.UserId, ct), dto, ct);
         return dto;
     }
@@ -90,11 +92,11 @@ public sealed class FeedService(
                 from p in posts
                 join u in db.Users on p.UserId equals u.Id
                 orderby p.CreatedAt descending
-                select new { Post = p, AuthorName = u.DisplayName })
+                select new { Post = p, AuthorName = u.DisplayName, u.AvatarUpdatedAt })
             .Take(PageSize + 1)
             .ToListAsync(ct);
 
-        return Page<PostDto>.From(rows, PageSize, r => r.Post.CreatedAt, r => PostDto.From(r.Post, r.AuthorName));
+        return Page<PostDto>.From(rows, PageSize, r => r.Post.CreatedAt, r => PostDto.From(r.Post, r.AuthorName, r.AvatarUpdatedAt));
     }
 
     private async Task<List<ActivityPost>> RemoveAsync(IQueryable<ActivityPost> query, CancellationToken ct)

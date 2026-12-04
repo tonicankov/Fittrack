@@ -32,7 +32,7 @@ public class WorkoutTests(ApiFactory factory)
         var response = await member.Client.PostAsJsonAsync("/api/workouts", new
         {
             name = "",
-            durationMinutes = 0,
+            durationSeconds = 0,
             exercises = new object[] { new { name = "Bench press", kind = "Strength", sets = Array.Empty<object>() } },
         });
 
@@ -40,7 +40,7 @@ public class WorkoutTests(ApiFactory factory)
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var errors = problem.RootElement.GetProperty("errors");
         Assert.True(errors.TryGetProperty("name", out _));
-        Assert.True(errors.TryGetProperty("durationMinutes", out _));
+        Assert.True(errors.TryGetProperty("durationSeconds", out _));
         Assert.True(errors.TryGetProperty("exercises[0].sets", out _));
     }
 
@@ -53,7 +53,7 @@ public class WorkoutTests(ApiFactory factory)
         var edited = await member.Client.PutAsync<WorkoutDto>($"/api/workouts/{workout.Id}", new
         {
             name = "Leg day (light)",
-            durationMinutes = 30,
+            durationSeconds = 1800,
             visibility = "Private",
             exercises = new[] { new { name = "Lunge", kind = "Strength", sets = new[] { new { reps = 10, weightKg = 20m } } } },
         });
@@ -102,5 +102,40 @@ public class WorkoutTests(ApiFactory factory)
         var suggestions = await member.Client.GetAsync<List<string>>("/api/exercises/suggestions?q=sq");
 
         Assert.Equal(new[] { "Squat" }, suggestions);
+    }
+
+    [Fact]
+    public async Task Workouts_keep_their_library_exercise_and_duration_in_seconds()
+    {
+        var member = await factory.RegisterAsync();
+
+        var workout = await member.Client.PostAsync<WorkoutDto>("/api/workouts", new
+        {
+            name = "Workout 1",
+            durationSeconds = 3725,
+            exercises = new[] { new { name = "Pushups", exerciseId = "Pushups", kind = "Strength", sets = new[] { new { reps = 12, weightKg = 0m } } } },
+        });
+
+        Assert.Equal(3725, workout.DurationSeconds);
+        Assert.Equal("Pushups", workout.Exercises[0].ExerciseId);
+    }
+
+    [Fact]
+    public async Task Workouts_are_counted_and_summarized_by_day()
+    {
+        var member = await factory.RegisterAsync();
+        await member.Client.PostAsync<WorkoutDto>("/api/workouts", TestData.Workout(performedAt: DateTimeOffset.UtcNow.AddDays(-3)));
+        await member.Client.PostAsync<WorkoutDto>("/api/workouts", TestData.Workout());
+
+        var count = await member.Client.GetAsync<WorkoutCount>("/api/workouts/count");
+        var from = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-10)).ToString("yyyy-MM-dd");
+        var to = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)).ToString("yyyy-MM-dd");
+        var summary = await member.Client.GetAsync<List<WorkoutDaySummary>>($"/api/workouts/summary?from={from}&to={to}");
+
+        Assert.Equal(2, count.Count);
+        Assert.Equal(2, summary.Count);
+        Assert.All(summary, s => Assert.Equal(2700, s.DurationSeconds));
+        Assert.All(summary, s => Assert.Equal(600, s.CardioSeconds)); // the 10-minute bike ride
+        Assert.True(summary[0].Date < summary[1].Date);
     }
 }

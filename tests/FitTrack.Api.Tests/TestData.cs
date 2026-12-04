@@ -76,7 +76,7 @@ public static class TestData
     {
         name,
         performedAt,
-        durationMinutes = 45,
+        durationSeconds = 2700,
         visibility,
         exercises = new object[]
         {

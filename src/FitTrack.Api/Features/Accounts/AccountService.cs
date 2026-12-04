@@ -117,24 +117,71 @@ public sealed class AccountService(
     public async Task<MeDto> UpdateProfileAsync(Guid userId, UpdateProfileRequest request, CancellationToken ct)
     {
         var timeZone = Validator.Clean(request.TimeZone);
-        var validator = new Validator().Text("displayName", request.DisplayName, 50);
-        if (timeZone is null || !TimeZones.IsValid(timeZone))
+        var thisYear = time.GetUtcNow().Year;
+        var validator = new Validator()
+            .Text("displayName", request.DisplayName, 50)
+            .Range("birthYear", request.BirthYear, 1900, thisYear - 10, required: false)
+            .Range("heightCm", request.HeightCm, 100, 250, required: false);
+        if (timeZone is not null && !TimeZones.IsValid(timeZone))
         {
             validator.Add("timeZone", "Unknown time zone.");
-        }
-        if (request.DefaultVisibility is null)
-        {
-            validator.Add("defaultVisibility", "Required.");
         }
         validator.ThrowIfInvalid();
 
         var user = await FindUserAsync(userId, ct);
         user.DisplayName = request.DisplayName!.Trim();
-        user.TimeZone = timeZone!;
-        user.DefaultVisibility = request.DefaultVisibility!.Value;
+        user.TimeZone = timeZone ?? user.TimeZone;
+        user.DefaultVisibility = request.DefaultVisibility ?? user.DefaultVisibility;
+        user.Sex = request.Sex;
+        user.BirthYear = request.BirthYear;
+        user.HeightCm = request.HeightCm;
+        user.ActivityLevel = request.ActivityLevel;
         await db.SaveChangesAsync(ct);
         return MeDto.From(user);
     }
+
+    public const int MaxAvatarBytes = 512 * 1024;
+    private static readonly string[] AvatarTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    /// <summary>Stores a profile picture. The app scales it down before uploading, so it stays small.</summary>
+    public async Task<MeDto> SetAvatarAsync(Guid userId, string? contentType, byte[] data, CancellationToken ct)
+    {
+        var type = contentType?.Split(';')[0].Trim().ToLowerInvariant();
+        if (type is null || !AvatarTypes.Contains(type))
+        {
+            throw RequestValidationException.For("avatar", "Upload a JPEG, PNG or WebP image.");
+        }
+        if (data.Length == 0 || data.Length > MaxAvatarBytes)
+        {
+            throw RequestValidationException.For("avatar", "The picture must be smaller than 512 KB.");
+        }
+
+        var user = await FindUserAsync(userId, ct);
+        var avatar = await db.UserAvatars.SingleOrDefaultAsync(a => a.UserId == userId, ct);
+        if (avatar is null)
+        {
+            avatar = new UserAvatar { UserId = userId, ContentType = type };
+            db.UserAvatars.Add(avatar);
+        }
+
+        avatar.ContentType = type;
+        avatar.Data = data;
+        user.AvatarUpdatedAt = time.GetUtcNow().UtcDateTime;
+        await db.SaveChangesAsync(ct);
+        return MeDto.From(user);
+    }
+
+    public async Task<MeDto> RemoveAvatarAsync(Guid userId, CancellationToken ct)
+    {
+        var user = await FindUserAsync(userId, ct);
+        await db.UserAvatars.Where(a => a.UserId == userId).ExecuteDeleteAsync(ct);
+        user.AvatarUpdatedAt = null;
+        await db.SaveChangesAsync(ct);
+        return MeDto.From(user);
+    }
+
+    public async Task<UserAvatar?> FindAvatarAsync(Guid userId, CancellationToken ct) =>
+        await db.UserAvatars.AsNoTracking().SingleOrDefaultAsync(a => a.UserId == userId, ct);
 
     /// <summary>
     /// Deletes the account. Every table that refers to the user cascades in the database,

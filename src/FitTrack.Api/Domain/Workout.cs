@@ -11,7 +11,7 @@ public class Workout : IOwnedEntry
     /// <summary>Start time in UTC.</summary>
     public DateTime PerformedAt { get; set; }
 
-    public int DurationMinutes { get; set; }
+    public int DurationSeconds { get; set; }
 
     public string? Notes { get; set; }
 
@@ -32,6 +32,9 @@ public class WorkoutExercise
     public int Position { get; set; }
 
     public required string Name { get; set; }
+
+    /// <summary>The exercise library entry this was picked from, if any.</summary>
+    public string? ExerciseId { get; set; }
 
     public ExerciseKind Kind { get; set; }
 

@@ -3,6 +3,7 @@ using FitTrack.Api.Features.Friends;
 using FitTrack.Api.Features.Goals;
 using FitTrack.Api.Features.Meals;
 using FitTrack.Api.Features.Measurements;
+using FitTrack.Api.Features.Steps;
 using FitTrack.Api.Features.Workouts;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +16,8 @@ public sealed record ExportDto(
     List<MealDto> Meals,
     List<MeasurementDto> Measurements,
     List<GoalDto> Goals,
-    List<FriendDto> Friends);
+    List<FriendDto> Friends,
+    List<StepCountDto> Steps);
 
 /// <summary>Everything the system stores about a member, in one document (GDPR right of access).</summary>
 public sealed class ExportService(
@@ -23,6 +25,7 @@ public sealed class ExportService(
     AccountService accounts,
     GoalService goals,
     FriendshipService friends,
+    StepService steps,
     TimeProvider time)
 {
     public async Task<ExportDto> ExportAsync(Guid userId, CancellationToken ct)
@@ -43,6 +46,7 @@ public sealed class ExportService(
             meals.Select(MealDto.From).ToList(),
             measurements.Select(MeasurementDto.From).ToList(),
             await goals.ListAsync(userId, userId, ct),
-            await friends.ListFriendsAsync(userId, ct));
+            await friends.ListFriendsAsync(userId, ct),
+            await steps.ListAsync(userId, from: null, to: null, ct));
     }
 }

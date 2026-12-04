@@ -11,6 +11,7 @@ using FitTrack.Api.Features.Invites;
 using FitTrack.Api.Features.Meals;
 using FitTrack.Api.Features.Measurements;
 using FitTrack.Api.Features.Stats;
+using FitTrack.Api.Features.Steps;
 using FitTrack.Api.Features.Workouts;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -49,6 +50,7 @@ builder.Services.AddScoped<VisibilityService>();
 builder.Services.AddScoped<FeedService>();
 builder.Services.AddScoped<StatsService>();
 builder.Services.AddScoped<ExportService>();
+builder.Services.AddScoped<StepService>();
 
 // Real-time feed updates
 builder.Services.AddSignalR()
@@ -135,6 +137,7 @@ app.MapGoalEndpoints();
 app.MapFriendEndpoints();
 app.MapFeedEndpoints();
 app.MapStatsEndpoints();
+app.MapStepEndpoints();
 app.MapHub<FeedHub>(FeedHub.Path);
 
 app.Run();

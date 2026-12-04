@@ -16,6 +16,12 @@ public static class WorkoutEndpoints
             return Results.Ok(await workouts.ListAsync(me, userId ?? me, before?.UtcDateTime, ct));
         });
 
+        group.MapGet("/count", async (ClaimsPrincipal user, WorkoutService workouts, CancellationToken ct) =>
+            Results.Ok(await workouts.CountAsync(user.GetUserId(), ct)));
+
+        group.MapGet("/summary", async (DateOnly from, DateOnly to, ClaimsPrincipal user, WorkoutService workouts, CancellationToken ct) =>
+            Results.Ok(await workouts.SummarizeAsync(user.GetUserId(), from, to, ct)));
+
         group.MapGet("/{id:guid}", async (Guid id, ClaimsPrincipal user, WorkoutService workouts, CancellationToken ct) =>
             Results.Ok(await workouts.GetAsync(user.GetUserId(), id, ct)));
 

@@ -116,6 +116,59 @@ public class AuthTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Members_can_record_their_body_data_and_keep_the_other_settings()
+    {
+        var member = await factory.RegisterAsync();
+
+        var updated = await (await member.Client.PutAsJsonAsync("/api/me", new
+        {
+            displayName = "Toni",
+            sex = "Male",
+            birthYear = 1999,
+            heightCm = 182.5m,
+            activityLevel = "Light",
+        })).ReadAsync<MeDto>();
+
+        Assert.Equal(Sex.Male, updated.Sex);
+        Assert.Equal(1999, updated.BirthYear);
+        Assert.Equal(182.5m, updated.HeightCm);
+        Assert.Equal(ActivityLevel.Light, updated.ActivityLevel);
+        Assert.Equal("Europe/Amsterdam", updated.TimeZone); // left out, so unchanged
+        Assert.Equal(Visibility.Friends, updated.DefaultVisibility);
+    }
+
+    [Fact]
+    public async Task A_profile_picture_can_be_uploaded_viewed_and_removed()
+    {
+        var member = await factory.RegisterAsync();
+        var image = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4 };
+
+        var content = new ByteArrayContent(image);
+        content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
+        var me = await (await member.Client.PutAsync("/api/me/avatar", content)).ReadAsync<MeDto>();
+
+        Assert.NotNull(me.AvatarUrl);
+        var anonymous = await factory.CreateClient().GetAsync(me.AvatarUrl);
+        Assert.Equal(HttpStatusCode.OK, anonymous.StatusCode);
+        Assert.Equal("image/jpeg", anonymous.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(image, await anonymous.Content.ReadAsByteArrayAsync());
+
+        var removed = await (await member.Client.DeleteAsync("/api/me/avatar")).ReadAsync<MeDto>();
+        Assert.Null(removed.AvatarUrl);
+        Assert.Equal(HttpStatusCode.NotFound, (await factory.CreateClient().GetAsync(me.AvatarUrl)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_profile_picture_must_be_an_image()
+    {
+        var member = await factory.RegisterAsync();
+
+        var response = await member.Client.PutAsync("/api/me/avatar", new StringContent("hello"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task An_unknown_time_zone_is_rejected()
     {
         var member = await factory.RegisterAsync();

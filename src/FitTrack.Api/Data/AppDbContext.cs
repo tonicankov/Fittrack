@@ -15,6 +15,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<BodyMeasurement> BodyMeasurements => Set<BodyMeasurement>();
     public DbSet<Goal> Goals => Set<Goal>();
     public DbSet<ActivityPost> ActivityPosts => Set<ActivityPost>();
+    public DbSet<UserAvatar> UserAvatars => Set<UserAvatar>();
+    public DbSet<StepCount> StepCounts => Set<StepCount>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -37,6 +39,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(u => u.DisplayName).HasMaxLength(50);
             e.Property(u => u.PasswordHash).HasMaxLength(256);
             e.Property(u => u.TimeZone).HasMaxLength(64);
+            e.Property(u => u.HeightCm).HasPrecision(5, 1);
+        });
+
+        modelBuilder.Entity<UserAvatar>(e =>
+        {
+            e.HasKey(a => a.UserId);
+            e.Property(a => a.ContentType).HasMaxLength(32);
+            // MEDIUMBLOB holds up to 16 MB; the API accepts far less
+            e.Property(a => a.Data).HasColumnType("mediumblob");
+            e.HasOne<User>().WithOne().HasForeignKey<UserAvatar>(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<StepCount>(e =>
+        {
+            e.HasIndex(s => new { s.UserId, s.Date }).IsUnique();
+            e.HasOne<User>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Invite>(e =>
@@ -69,6 +87,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<WorkoutExercise>(e =>
         {
             e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.ExerciseId).HasMaxLength(100);
             e.Property(x => x.DistanceKm).HasPrecision(6, 2);
             e.HasIndex(x => new { x.WorkoutId, x.Position });
             e.HasMany(x => x.Sets).WithOne().HasForeignKey(s => s.WorkoutExerciseId).OnDelete(DeleteBehavior.Cascade);

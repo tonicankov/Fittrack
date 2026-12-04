@@ -26,7 +26,7 @@ public class DataModelTests(ApiFactory factory)
             UserId = user.Id,
             Name = "Leg day",
             PerformedAt = DateTime.UtcNow,
-            DurationMinutes = 55,
+            DurationSeconds = 3300,
             Visibility = Visibility.Friends,
             Exercises =
             [

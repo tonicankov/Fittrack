@@ -80,6 +80,37 @@ public sealed class WorkoutService(
         return Page<WorkoutDto>.From(rows, PageSize, w => w.PerformedAt, WorkoutDto.From);
     }
 
+    /// <summary>How many workouts the member has logged; the app numbers new workouts with it.</summary>
+    public async Task<WorkoutCount> CountAsync(Guid userId, CancellationToken ct) =>
+        new(await db.Workouts.CountAsync(w => w.UserId == userId, ct));
+
+    /// <summary>The member's own workouts from <paramref name="from"/> to <paramref name="to"/> (inclusive, local dates).</summary>
+    public async Task<List<WorkoutDaySummary>> SummarizeAsync(Guid userId, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        if (to < from || to.DayNumber - from.DayNumber > 400)
+        {
+            throw RequestValidationException.For("to", "Pick a range of at most 400 days.");
+        }
+
+        var tz = (await members.GetAsync(userId, ct)).TimeZone;
+        var start = TimeZones.StartOfDayUtc(from, tz);
+        var end = TimeZones.StartOfDayUtc(to.AddDays(1), tz);
+
+        var rows = await db.Workouts.AsNoTracking()
+            .Include(w => w.Exercises)
+            .Where(w => w.UserId == userId && w.PerformedAt >= start && w.PerformedAt < end)
+            .OrderBy(w => w.PerformedAt)
+            .ToListAsync(ct);
+
+        return rows
+            .Select(w => new WorkoutDaySummary(
+                w.Id,
+                TimeZones.LocalDate(w.PerformedAt, tz),
+                w.DurationSeconds,
+                Math.Min(w.Exercises.Where(x => x.Kind == ExerciseKind.Cardio).Sum(x => x.DurationSeconds ?? 0), w.DurationSeconds)))
+            .ToList();
+    }
+
     /// <summary>Names of exercises the member logged before, so the same exercise is always spelled the same way.</summary>
     public async Task<List<string>> SuggestExerciseNamesAsync(Guid userId, string? prefix, CancellationToken ct)
     {
@@ -115,13 +146,14 @@ public sealed class WorkoutService(
     {
         workout.Name = request.Name!.Trim();
         workout.PerformedAt = request.PerformedAt?.UtcDateTime ?? now;
-        workout.DurationMinutes = request.DurationMinutes!.Value;
+        workout.DurationSeconds = request.DurationSeconds!.Value;
         workout.Notes = Validator.Clean(request.Notes);
         workout.Visibility = visibility;
         workout.Exercises = request.Exercises!.Select((x, i) => new WorkoutExercise
         {
             Position = i,
             Name = x.Name!.Trim(),
+            ExerciseId = Validator.Clean(x.ExerciseId),
             Kind = x.Kind!.Value,
             DurationSeconds = x.Kind == ExerciseKind.Cardio ? x.DurationSeconds : null,
             DistanceKm = x.Kind == ExerciseKind.Cardio ? x.DistanceKm : null,
