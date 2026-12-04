@@ -27,16 +27,30 @@ public static class AccountEndpoints
 
         me.MapPut("/avatar", async (HttpRequest http, ClaimsPrincipal user, AccountService accounts, CancellationToken ct) =>
         {
-            // The image is the raw request body, with its type in Content-Type.
+            // Either the raw image as the body (the website), or a multipart form with one file (the phone app)
+            var contentType = http.ContentType;
+            var body = http.Body;
+            if (http.HasFormContentType)
+            {
+                var form = await http.ReadFormAsync(ct);
+                var file = form.Files.FirstOrDefault();
+                if (file is null)
+                {
+                    return Results.Ok(await accounts.SetAvatarAsync(user.GetUserId(), null, [], ct));
+                }
+                contentType = file.ContentType;
+                body = file.OpenReadStream();
+            }
+
             // Read at most one byte past the limit, so an oversized upload is refused without buffering all of it.
             using var buffer = new MemoryStream();
             var chunk = new byte[16 * 1024];
             int read;
-            while (buffer.Length <= AccountService.MaxAvatarBytes && (read = await http.Body.ReadAsync(chunk, ct)) > 0)
+            while (buffer.Length <= AccountService.MaxAvatarBytes && (read = await body.ReadAsync(chunk, ct)) > 0)
             {
                 buffer.Write(chunk, 0, read);
             }
-            return Results.Ok(await accounts.SetAvatarAsync(user.GetUserId(), http.ContentType, buffer.ToArray(), ct));
+            return Results.Ok(await accounts.SetAvatarAsync(user.GetUserId(), contentType, buffer.ToArray(), ct));
         });
 
         me.MapDelete("/avatar", async (ClaimsPrincipal user, AccountService accounts, CancellationToken ct) =>

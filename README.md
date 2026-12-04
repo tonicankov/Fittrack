@@ -2,7 +2,7 @@
 
 A small social fitness tracker for a group of friends. Log workouts set by set, food with calories and macros, and body weight and steps; set a target weight and get daily calorie and protein targets from it; follow what your friends share in a live feed; and see your progress on a dashboard.
 
-**Stack:** C# · ASP.NET Core 10 (minimal APIs) · Entity Framework Core 10 · MySQL 8.4 · SignalR · React 18 + TypeScript (Vite) · Recharts · Docker · xUnit + Testcontainers · GitHub Actions
+**Stack:** C# · ASP.NET Core 10 (minimal APIs) · Entity Framework Core 10 · MySQL 8.4 · SignalR · React 18 + TypeScript (Vite) · Recharts · React Native (Expo) for Android · Docker · xUnit + Testcontainers · GitHub Actions
 
 ## Features
 
@@ -82,6 +82,22 @@ dotnet ef migrations add AddMealNotes --project src/FitTrack.Api --output-dir Da
 
 In development the OpenAPI document is served at <http://localhost:5080/openapi/v1.json>, and `src/FitTrack.Api/FitTrack.Api.http` has requests you can send from VS Code (REST Client) or Rider.
 
+## Android app
+
+`mobile/` is the Android app, built with React Native and Expo. It has the same screens as the website and talks to the server at `https://fittrackt.duckdns.org` (set `EXPO_PUBLIC_API_URL` to build it for another server). The API types, the calorie math, the exercise library and the formatting helpers are the web client's own files in `web/src`, so both apps always agree.
+
+**Installing it.** Every push to `main` that touches the app builds a new APK and publishes it as a GitHub release. On the phone, open <https://github.com/tonicankov/Fittrack/releases/latest/download/fittrack.apk>, allow the browser to install apps when Android asks, and install. An update installs the same way, over the old version.
+
+**Signing.** Updates only install over the old version when both are signed with the same key. The workflow reads it from two repository secrets: `ANDROID_KEYSTORE_BASE64` (the keystore file, base64-encoded) and `ANDROID_KEYSTORE_PASSWORD`. Keep a copy of the keystore somewhere safe: without it, the next build can only be installed after uninstalling the app.
+
+**Developing.** With an Android phone on USB or an emulator and the [Android SDK](https://developer.android.com/studio) installed:
+
+```bash
+cd mobile
+npm install
+npx expo run:android
+```
+
 ## Tests
 
 ```bash
@@ -103,6 +119,10 @@ src/FitTrack.Api/
     Accounts/ Invites/ Friends/ Workouts/ Meals/ Measurements/ Steps/ Goals/ Feed/ Stats/
 tests/FitTrack.Api.Tests/
   ApiFactory.cs  boots the API against a throwaway MySQL container
+mobile/
+  src/app/       screens (Expo Router: one file per screen)
+  src/components/  building blocks, the workout editor, charts, calendar
+  plugins/       release signing for the APK
 web/
   src/api/       typed fetch client and DTO types
   src/pages/     feed, logging, progress, friends, settings

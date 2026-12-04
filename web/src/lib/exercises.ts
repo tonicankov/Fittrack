@@ -51,8 +51,9 @@ export const imageUrl = (path: string) => IMAGE_BASE + path
 
 let cache: Promise<LibraryExercise[]> | null = null
 
-export function loadExercises(): Promise<LibraryExercise[]> {
-  cache ??= fetch('/exercises.json')
+/** `base` is the server's address for apps that are not served from it, e.g. the phone app. */
+export function loadExercises(base = ''): Promise<LibraryExercise[]> {
+  cache ??= fetch(`${base}/exercises.json`)
     .then((response) => {
       if (!response.ok) throw new Error('The exercise list did not load.')
       return response.json() as Promise<LibraryExercise[]>

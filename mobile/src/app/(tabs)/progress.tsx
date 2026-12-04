@@ -1,0 +1,199 @@
+import { useFocusEffect } from 'expo-router'
+import { useCallback, useState } from 'react'
+import { View } from 'react-native'
+import { WeekBars, WeightChart } from '../../components/Charts'
+import DateField from '../../components/DateField'
+import TargetMeter from '../../components/TargetMeter'
+import { Button, Card, digitsOnly, ErrorBox, Field, Input, Notice, Row, Screen, Segmented, T } from '../../components/ui'
+import { api, fieldError, query } from '../../lib/api'
+import { addDays, formatDate, formatNumber, parseNumber, today, type DailyTotals, type Goal, type Targets, type WeekVolume, type WeightTrend, type WorkoutsPerWeek } from '../../lib/shared'
+import { fonts, useTheme } from '../../lib/theme'
+import { useAsync } from '../../lib/useAsync'
+import { useTargets } from '../../lib/useTargets'
+
+const directionText = { lose: 'Losing weight', gain: 'Gaining weight', maintain: 'Keeping your weight' } as const
+
+function WeightGoalForm({ goal, onDone }: { goal: Goal | null; onDone: () => void }) {
+  const [target, setTarget] = useState(goal ? String(goal.targetValue) : '')
+  const [targetDate, setTargetDate] = useState(goal?.targetDate ?? '')
+  const [error, setError] = useState<unknown>(null)
+  const [busy, setBusy] = useState(false)
+
+  // Changing the target starts a new goal from today's weight
+  async function submit() {
+    setBusy(true)
+    setError(null)
+    try {
+      if (goal) await api.put(`/api/goals/${goal.id}`, { targetValue: goal.targetValue, targetDate: goal.targetDate, status: 'Archived' })
+      await api.post('/api/goals', { metric: 'BodyWeight', targetValue: parseNumber(target), targetDate: targetDate || null })
+      onDone()
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <View style={{ gap: 12 }}>
+      <ErrorBox error={error} />
+      <Row gap={8} style={{ alignItems: 'flex-start' }}>
+        <Field label="Target weight (kg)" error={fieldError(error, 'targetValue')} style={{ flex: 1 }}>
+          <Input big keyboardType="decimal-pad" value={target} onChangeText={(t) => setTarget(digitsOnly(t, true))} />
+        </Field>
+        <Field label="By (optional)" error={fieldError(error, 'targetDate')} style={{ flex: 1.2 }}>
+          <DateField value={targetDate} onChange={setTargetDate} min={addDays(today(), 1)} max={null} label="Target date" placeholder="Any time" />
+        </Field>
+      </Row>
+      <Row>
+        <Button title="Save target" onPress={submit} busy={busy} disabled={!target} />
+        <Button title="Cancel" variant="secondary" onPress={onDone} />
+      </Row>
+    </View>
+  )
+}
+
+function Breakdown({ targets }: { targets: Targets }) {
+  const adjustment = targets.calories - targets.maintenance
+  const item = (label: string, value: string) => (
+    <View key={label}>
+      <T v="small">{label}</T>
+      <T v="num">{value}</T>
+    </View>
+  )
+  return (
+    <Row gap={18} style={{ flexWrap: 'wrap' }}>
+      {item('Resting', String(targets.bmr))}
+      {item(targets.usedSteps ? 'Daily life (steps)' : 'Daily life', `+${targets.dailyLife - targets.bmr}`)}
+      {item('Workouts', `+${targets.exercise}`)}
+      {adjustment !== 0 && item(adjustment < 0 ? 'To lose' : 'To gain', `${adjustment > 0 ? '+' : '−'}${Math.abs(adjustment)}`)}
+    </Row>
+  )
+}
+
+function TodayCard({ refresh }: { refresh: number }) {
+  const c = useTheme()
+  const day = today()
+  const targets = useTargets(day, day)
+  const eaten = useAsync(() => api.get<DailyTotals[]>(`/api/meals/daily-totals${query({ from: day, to: day })}`), [day, refresh])
+  const [editing, setEditing] = useState(false)
+  const reloadTargets = targets.reload
+
+  useFocusEffect(
+    useCallback(() => {
+      void reloadTargets()
+    }, [reloadTargets]),
+  )
+
+  const data = targets.data
+  if (!data) return null
+  const t = data.targetsOn(day)
+  const goal = data.goal
+  const current = data.latestWeight
+  const totals = eaten.data?.[0]
+
+  return (
+    <Card>
+      <View>
+        <T v="label">Today’s target</T>
+        <Row gap={6} style={{ alignItems: 'baseline' }}>
+          <T v="bigNum" color={c.green}>
+            {t ? formatNumber(t.calories, 0) : '–'}
+          </T>
+          <T v="h3" color={c.inkSoft}>
+            kcal
+          </T>
+        </Row>
+        {t && <T v="muted">and {t.proteinG} g protein</T>}
+      </View>
+
+      <View style={{ backgroundColor: c.surface2, borderLeftWidth: 5, borderLeftColor: c.yellow, borderRadius: 12, padding: 12, gap: 2 }}>
+        <T v="label">{t ? directionText[t.direction] : 'Weight'}</T>
+        <T>
+          <T style={{ fontFamily: fonts.displayBold, fontSize: 28 }}>{current ? formatNumber(current.weightKg) : '–'}</T>
+          {goal ? (
+            <>
+              {'  →  '}
+              <T style={{ fontFamily: fonts.displayBold, fontSize: 28 }}>{formatNumber(goal.targetValue)}</T>
+            </>
+          ) : null}{' '}
+          kg
+        </T>
+        {goal?.targetDate && <T v="muted">by {formatDate(goal.targetDate)}</T>}
+        {!editing && <Button title={goal ? 'Change target' : 'Set a target weight'} variant="link" onPress={() => setEditing(true)} />}
+      </View>
+
+      {editing && (
+        <WeightGoalForm
+          goal={goal}
+          onDone={() => {
+            setEditing(false)
+            void targets.reload()
+          }}
+        />
+      )}
+
+      {data.missing.length > 0 ? (
+        <Notice>{`Add your ${data.missing.join(', ')} under Me to get your calorie and protein targets.`}</Notice>
+      ) : !current ? (
+        <Notice>Log your weight under Log → Body to get your calorie and protein targets.</Notice>
+      ) : (
+        t && (
+          <>
+            <TargetMeter targets={t} calories={totals?.calories ?? 0} proteinG={totals?.proteinG ?? 0} />
+            <View style={{ borderTopWidth: 1, borderTopColor: c.line, paddingTop: 12 }}>
+              <Breakdown targets={t} />
+            </View>
+          </>
+        )
+      )}
+    </Card>
+  )
+}
+
+const ranges = [
+  { value: '30d', label: '30 days' },
+  { value: '90d', label: '90 days' },
+  { value: '1y', label: '1 year' },
+  { value: 'all', label: 'All' },
+] as const
+
+export default function ProgressScreen() {
+  const c = useTheme()
+  const [range, setRange] = useState<(typeof ranges)[number]['value']>('90d')
+  const [pulls, setPulls] = useState(0)
+  const weight = useAsync(() => api.get<WeightTrend>(`/api/stats/weight${query({ range })}`), [range, pulls])
+  const training = useAsync(
+    () => Promise.all([api.get<WorkoutsPerWeek>('/api/stats/workouts-per-week?weeks=12'), api.get<WeekVolume[]>('/api/stats/volume?weeks=12')]),
+    [pulls],
+  )
+  const points = weight.data?.points ?? []
+
+  return (
+    <Screen onRefresh={() => setPulls((n) => n + 1)}>
+      <T v="title">Progress</T>
+      <ErrorBox error={weight.error ?? training.error} />
+      <TodayCard refresh={pulls} />
+
+      <Card>
+        <T v="h2">Body weight</T>
+        <Segmented value={range} onChange={setRange} options={ranges.map((r) => ({ value: r.value, label: r.label }))} />
+        {points.length === 0 ? <T v="muted">No weigh-ins in this period.</T> : <WeightChart points={points} target={weight.data?.targetKg ?? null} />}
+      </Card>
+
+      <Card>
+        <T v="h2">Workouts per week</T>
+        <WeekBars data={(training.data?.[0].weeks ?? []).map((w) => ({ weekStart: w.weekStart, value: w.workouts }))} color={c.blue} />
+      </Card>
+
+      <Card>
+        <T v="h2">Weight lifted per week</T>
+        <WeekBars
+          data={(training.data?.[1] ?? []).map((w) => ({ weekStart: w.weekStart, value: w.volumeKg }))}
+          color={c.blue}
+          format={(v) => (v >= 10000 ? `${Math.round(v / 1000)}K` : formatNumber(v, 0))}
+        />
+      </Card>
+    </Screen>
+  )
+}

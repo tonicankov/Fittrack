@@ -159,6 +159,19 @@ public class AuthTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task A_profile_picture_can_be_uploaded_as_a_form_file()
+    {
+        var member = await factory.RegisterAsync();
+        var file = new ByteArrayContent([0xFF, 0xD8, 0xFF, 0xE0, 9, 9]);
+        file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
+        using var form = new MultipartFormDataContent { { file, "avatar", "avatar.jpg" } };
+
+        var me = await (await member.Client.PutAsync("/api/me/avatar", form)).ReadAsync<MeDto>();
+
+        Assert.NotNull(me.AvatarUrl);
+    }
+
+    [Fact]
     public async Task A_profile_picture_must_be_an_image()
     {
         var member = await factory.RegisterAsync();
