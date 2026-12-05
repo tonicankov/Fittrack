@@ -1,0 +1,27 @@
+name: gen
+on:
+  push:
+    branches: [gen-tmp]
+jobs:
+  gen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore FitTrack.slnx
+      - run: dotnet tool restore
+      - run: dotnet build FitTrack.slnx --no-restore -c Debug
+      - name: Add migration
+        run: dotnet ef migrations add SavedFoodsAndTemplates --project src/FitTrack.Api --output-dir Data/Migrations
+      - name: Dump
+        run: |
+          for f in src/FitTrack.Api/Data/Migrations/*SavedFoodsAndTemplates*.cs src/FitTrack.Api/Data/Migrations/AppDbContextModelSnapshot.cs; do
+            echo "=====FILE $(basename $f)"
+            base64 -w0 "$f"; echo
+            echo "=====END"
+          done
+      - run: dotnet build FitTrack.slnx -c Release
+      - name: Test
+        run: dotnet test FitTrack.slnx --no-build -c Release
