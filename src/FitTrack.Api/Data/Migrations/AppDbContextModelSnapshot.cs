@@ -307,6 +307,49 @@ namespace FitTrack.Api.Data.Migrations
                     b.ToTable("Meals");
                 });
 
+            modelBuilder.Entity("FitTrack.Api.Domain.SavedFood", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("Calories")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("CarbsG")
+                        .HasPrecision(6, 1)
+                        .HasColumnType("decimal(6,1)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<decimal?>("FatG")
+                        .HasPrecision(6, 1)
+                        .HasColumnType("decimal(6,1)");
+
+                    b.Property<DateTime>("LastUsedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<decimal?>("ProteinG")
+                        .HasPrecision(6, 1)
+                        .HasColumnType("decimal(6,1)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("SavedFoods");
+                });
+
             modelBuilder.Entity("FitTrack.Api.Domain.StepCount", b =>
                 {
                     b.Property<Guid>("Id")
@@ -491,6 +534,37 @@ namespace FitTrack.Api.Data.Migrations
                     b.ToTable("WorkoutExercises");
                 });
 
+            modelBuilder.Entity("FitTrack.Api.Domain.WorkoutTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("ExercisesJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "UpdatedAt");
+
+                    b.ToTable("WorkoutTemplates");
+                });
+
             modelBuilder.Entity("FitTrack.Api.Domain.ActivityPost", b =>
                 {
                     b.HasOne("FitTrack.Api.Domain.Goal", null)
@@ -574,6 +648,15 @@ namespace FitTrack.Api.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FitTrack.Api.Domain.SavedFood", b =>
+                {
+                    b.HasOne("FitTrack.Api.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FitTrack.Api.Domain.StepCount", b =>
                 {
                     b.HasOne("FitTrack.Api.Domain.User", null)
@@ -606,6 +689,15 @@ namespace FitTrack.Api.Data.Migrations
                     b.HasOne("FitTrack.Api.Domain.Workout", null)
                         .WithMany("Exercises")
                         .HasForeignKey("WorkoutId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FitTrack.Api.Domain.WorkoutTemplate", b =>
+                {
+                    b.HasOne("FitTrack.Api.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

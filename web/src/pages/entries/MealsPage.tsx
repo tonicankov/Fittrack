@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api, query } from '../../api/client'
-import type { DailyTotals, Meal, MealType } from '../../api/types'
+import type { DailyTotals, Meal, MealType, SavedFood } from '../../api/types'
 import { Empty, ErrorAlert, Field, fieldError } from '../../components/Form'
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../../components/Icons'
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon } from '../../components/Icons'
 import TargetMeter from '../../components/TargetMeter'
 import { addDays, formatDate, formatNumber, noonOf, parseNumber, toDateString, today } from '../../lib/format'
 import { useAsync } from '../../lib/useAsync'
@@ -22,7 +22,21 @@ function guessType(date = new Date()): MealType {
 
 const numeric = (value: string) => value.replace(/[^\d.,]/g, '')
 
-function MealForm({ meal, day, onDone }: { meal?: Meal; day: string; onDone: () => void }) {
+/** Saved foods that match what is typed, most recently used first; the recent ones when nothing is typed. */
+function matchingFoods(foods: SavedFood[], text: string): SavedFood[] {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean)
+  return foods.filter((f) => words.every((w) => f.name.toLowerCase().includes(w))).slice(0, 6)
+}
+
+interface MealFormProps {
+  meal?: Meal
+  day: string
+  foods: SavedFood[]
+  onFoodsChange: () => void
+  onDone: () => void
+}
+
+function MealForm({ meal, day, foods, onFoodsChange, onDone }: MealFormProps) {
   const [form, setForm] = useState({
     name: meal?.name ?? '',
     type: meal?.type ?? guessType(),
@@ -31,8 +45,31 @@ function MealForm({ meal, day, onDone }: { meal?: Meal; day: string; onDone: () 
     carbsG: meal?.carbsG == null ? '' : String(meal.carbsG),
     fatG: meal?.fatG == null ? '' : String(meal.fatG),
   })
+  const [saveFood, setSaveFood] = useState(!meal)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
+  const suggestions = meal ? [] : matchingFoods(foods, form.name)
+
+  function pick(food: SavedFood) {
+    setForm({
+      ...form,
+      name: food.name,
+      calories: String(food.calories),
+      proteinG: food.proteinG == null ? '' : String(food.proteinG),
+      carbsG: food.carbsG == null ? '' : String(food.carbsG),
+      fatG: food.fatG == null ? '' : String(food.fatG),
+    })
+  }
+
+  async function forget(food: SavedFood) {
+    if (!confirm(`Remove "${food.name}" from your saved foods?`)) return
+    try {
+      await api.delete(`/api/foods/${food.id}`)
+      onFoodsChange()
+    } catch (err) {
+      setError(err)
+    }
+  }
 
   const set = (key: keyof typeof form, clean: (v: string) => string = (v) => v) => (e: { target: { value: string } }) =>
     setForm({ ...form, [key]: clean(e.target.value) })
@@ -55,6 +92,11 @@ function MealForm({ meal, day, onDone }: { meal?: Meal; day: string; onDone: () 
     try {
       if (meal) await api.put<Meal>(`/api/meals/${meal.id}`, body)
       else await api.post<Meal>('/api/meals', body)
+      if (saveFood) {
+        const { name, calories, proteinG, carbsG, fatG } = body
+        await api.post<SavedFood>('/api/foods', { name, calories, proteinG, carbsG, fatG })
+        onFoodsChange()
+      }
       onDone()
     } catch (err) {
       setError(err)
@@ -77,8 +119,23 @@ function MealForm({ meal, day, onDone }: { meal?: Meal; day: string; onDone: () 
     <form className="card form" onSubmit={submit} data-kind="meal">
       <ErrorAlert error={error} />
       <Field label="What you ate" error={fieldError(error, 'name')}>
-        {(p) => <input {...p} required maxLength={100} placeholder="Oats with banana" value={form.name} onChange={set('name')} />}
+        {(p) => <input {...p} required maxLength={100} placeholder="Oats with banana" autoComplete="off" value={form.name} onChange={set('name')} />}
       </Field>
+      {suggestions.length > 0 && (
+        <div className="food-suggestions" role="group" aria-label="Your saved foods">
+          {suggestions.map((f) => (
+            <span key={f.id} className="food-chip">
+              <button type="button" className="food-pick" onClick={() => pick(f)}>
+                <strong>{f.name}</strong>
+                <span>{f.calories} kcal</span>
+              </button>
+              <button type="button" className="food-forget" aria-label={`Remove ${f.name} from saved foods`} onClick={() => forget(f)}>
+                <CloseIcon size={12} />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
       <div className="segmented" role="group" aria-label="Meal">
         {mealTypes.map((t) => (
           <button key={t} type="button" aria-pressed={form.type === t} onClick={() => setForm({ ...form, type: t })}>
@@ -100,6 +157,10 @@ function MealForm({ meal, day, onDone }: { meal?: Meal; day: string; onDone: () 
           {(p) => <input {...p} inputMode="decimal" placeholder="g" value={form.fatG} onChange={set('fatG', numeric)} />}
         </Field>
       </div>
+      <label className="switch">
+        <input type="checkbox" checked={saveFood} onChange={(e) => setSaveFood(e.target.checked)} />
+        <span>Save to my foods</span>
+      </label>
       <div className="actions">
         <button className="btn" type="submit" disabled={busy}>
           {busy ? 'Saving…' : meal ? 'Save changes' : 'Save meal'}
@@ -121,6 +182,7 @@ export default function MealsPage() {
   const [day, setDay] = useState(today())
   const [editing, setEditing] = useState<Meal | 'new' | null>(null)
   const targets = useTargets(day, day)
+  const foods = useAsync(() => api.get<SavedFood[]>('/api/foods'), [])
   const { data, reload, loading, error } = useAsync(async () => {
     const [meals, totals] = await Promise.all([
       api.get<Meal[]>(`/api/meals${query({ date: day })}`),
@@ -181,7 +243,7 @@ export default function MealsPage() {
 
       <ErrorAlert error={error} />
       {editing === 'new' ? (
-        <MealForm day={day} onDone={done} />
+        <MealForm day={day} foods={foods.data ?? []} onFoodsChange={() => void foods.reload()} onDone={done} />
       ) : (
         <button className="btn btn-block btn-large" onClick={() => setEditing('new')}>
           <PlusIcon size={20} /> Add food
@@ -207,7 +269,7 @@ export default function MealsPage() {
               {meals.map((meal) =>
                 editing !== 'new' && editing?.id === meal.id ? (
                   <li key={meal.id}>
-                    <MealForm meal={meal} day={day} onDone={done} />
+                    <MealForm meal={meal} day={day} foods={foods.data ?? []} onFoodsChange={() => void foods.reload()} onDone={done} />
                   </li>
                 ) : (
                   <li key={meal.id}>
