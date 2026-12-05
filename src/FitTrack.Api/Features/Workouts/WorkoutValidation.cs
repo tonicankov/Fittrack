@@ -39,7 +39,8 @@ public static class WorkoutValidation
         v.ThrowIfInvalid();
     }
 
-    private static void ValidateExercise(Validator v, string path, ExerciseRequest? exercise)
+    /// <summary>Also used for the exercises of templates.</summary>
+    public static void ValidateExercise(Validator v, string path, ExerciseRequest? exercise)
     {
         if (exercise is null)
         {
