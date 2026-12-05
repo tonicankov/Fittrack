@@ -3,10 +3,10 @@ import { useCallback, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { ExerciseDetailSheet, ExerciseThumb, useExerciseLibrary } from '../../components/Exercises'
 import { setsText, volumeOf, workoutDate } from '../../components/entries/WorkoutList'
-import { Button, Card, ErrorBox, IconButton, Loading, Row, Screen, T } from '../../components/ui'
+import { Button, Card, ErrorBox, Field, IconButton, Input, Loading, Notice, Row, Screen, T } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import { formatLength, formatNumber, type LibraryExercise, type Workout } from '../../lib/shared'
+import { formatLength, formatNumber, templateFromWorkout, type LibraryExercise, type Workout } from '../../lib/shared'
 import { useTheme } from '../../lib/theme'
 import { useAsync } from '../../lib/useAsync'
 
@@ -18,6 +18,20 @@ export default function WorkoutScreen() {
   const library = useExerciseLibrary()
   const [info, setInfo] = useState<LibraryExercise | null>(null)
   const { data: workout, error, reload } = useAsync(() => api.get<Workout>(`/api/workouts/${id}`), [id])
+  const [templateName, setTemplateName] = useState<string | null>(null)
+  const [templateSaved, setTemplateSaved] = useState<string | null>(null)
+  const [templateError, setTemplateError] = useState<unknown>(null)
+
+  async function saveTemplate(source: Workout, name: string) {
+    setTemplateError(null)
+    try {
+      await api.post('/api/templates', templateFromWorkout(source, name))
+      setTemplateName(null)
+      setTemplateSaved(`Saved as the template "${name.trim()}". Start it from Log → Workouts.`)
+    } catch (err) {
+      setTemplateError(err)
+    }
+  }
 
   // Come back from editing with the saved version
   useFocusEffect(
@@ -106,6 +120,26 @@ export default function WorkoutScreen() {
       })}
 
       {workout.notes ? <T v="muted">{workout.notes}</T> : null}
+
+      {mine && (
+        <View style={{ gap: 8 }}>
+          <ErrorBox error={templateError} />
+          {templateSaved && <Notice>{templateSaved}</Notice>}
+          {templateName === null ? (
+            !templateSaved && <Button title="Save as template" icon="bookmark-outline" variant="secondary" onPress={() => setTemplateName(workout.name)} />
+          ) : (
+            <Card>
+              <Field label="Template name">
+                <Input autoFocus value={templateName} onChangeText={setTemplateName} maxLength={100} placeholder="Push day" />
+              </Field>
+              <Row>
+                <Button title="Save template" onPress={() => void saveTemplate(workout, templateName)} />
+                <Button title="Cancel" variant="secondary" onPress={() => setTemplateName(null)} />
+              </Row>
+            </Card>
+          )}
+        </View>
+      )}
       <ExerciseDetailSheet exercise={info} onClose={() => setInfo(null)} />
     </Screen>
   )

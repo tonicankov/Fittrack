@@ -208,3 +208,29 @@ export interface WeekVolume {
   weekStart: string
   volumeKg: number
 }
+
+export interface SavedFood {
+  id: string
+  name: string
+  calories: number
+  proteinG: number | null
+  carbsG: number | null
+  fatG: number | null
+  lastUsedAt: string
+}
+
+export interface TemplateExercise {
+  name: string
+  exerciseId: string | null
+  kind: ExerciseKind
+  durationSeconds: number | null
+  distanceKm: number | null
+  sets: { reps: number; weightKg: number }[]
+}
+
+export interface WorkoutTemplate {
+  id: string
+  name: string
+  updatedAt: string
+  exercises: TemplateExercise[]
+}

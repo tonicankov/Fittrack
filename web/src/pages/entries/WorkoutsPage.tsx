@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, query } from '../../api/client'
-import type { ExerciseDto, Page, Workout } from '../../api/types'
+import type { ExerciseDto, Page, Workout, WorkoutTemplate } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import ExerciseDetail from '../../components/ExerciseDetail'
 import { ExerciseThumb, useExerciseLibrary } from '../../components/ExercisePicker'
@@ -10,8 +10,9 @@ import { ChevronLeftIcon, ClockIcon, PencilIcon, PlusIcon } from '../../componen
 import Sheet from '../../components/Sheet'
 import type { LibraryExercise } from '../../lib/exercises'
 import { formatDate, formatDuration, formatLength, formatNumber, toDateString } from '../../lib/format'
+import { exerciseSummary, templateFromWorkout } from '../../lib/templates'
 import { useAsync } from '../../lib/useAsync'
-import WorkoutForm, { loadDraft } from './WorkoutForm'
+import WorkoutForm, { loadDraft, startFromTemplate } from './WorkoutForm'
 
 const dateOf = (workout: Workout) => formatDate(toDateString(new Date(workout.performedAt)))
 
@@ -60,6 +61,92 @@ export function WorkoutCard({ workout }: { workout: Workout }) {
   )
 }
 
+/** Saved routines: tap one to start a workout with its exercises, kg and reps filled in. */
+function Templates({ workoutRunning }: { workoutRunning: boolean }) {
+  const navigate = useNavigate()
+  const { data: templates, reload } = useAsync(() => api.get<WorkoutTemplate[]>('/api/templates'), [])
+  const [editing, setEditing] = useState<string | null>(null)
+  const [name, setName] = useState('')
+  const [error, setError] = useState<unknown>(null)
+
+  if (!templates || templates.length === 0) return null
+
+  function start(template: WorkoutTemplate) {
+    if (workoutRunning && !confirm('A workout is still running. Discard it and start this template?')) return
+    startFromTemplate(template)
+    navigate('/log/workouts/new')
+  }
+
+  async function rename(template: WorkoutTemplate) {
+    try {
+      await api.put(`/api/templates/${template.id}`, { name, exercises: template.exercises })
+      setEditing(null)
+      await reload()
+    } catch (err) {
+      setError(err)
+    }
+  }
+
+  async function remove(template: WorkoutTemplate) {
+    if (!confirm(`Delete the template "${template.name}"? Workouts done with it stay.`)) return
+    try {
+      await api.delete(`/api/templates/${template.id}`)
+      setEditing(null)
+      await reload()
+    } catch (err) {
+      setError(err)
+    }
+  }
+
+  return (
+    <section className="templates">
+      <h2>Templates</h2>
+      <ErrorAlert error={error} />
+      <ul className="entries">
+        {templates.map((t) =>
+          editing === t.id ? (
+            <li key={t.id} className="card form">
+              <div className="field">
+                <label htmlFor={`template-${t.id}`}>Name</label>
+                <input id={`template-${t.id}`} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+              </div>
+              <div className="actions">
+                <button className="btn" type="button" onClick={() => rename(t)}>
+                  Save
+                </button>
+                <button className="btn btn-secondary" type="button" onClick={() => setEditing(null)}>
+                  Cancel
+                </button>
+                <button className="btn btn-danger btn-push" type="button" onClick={() => remove(t)}>
+                  Delete template
+                </button>
+              </div>
+            </li>
+          ) : (
+            <li key={t.id} className="entry template" data-kind="workout">
+              <button type="button" className="template-start" onClick={() => start(t)}>
+                <span className="entry-title">{t.name}</span>
+                <span className="entry-meta template-exercises">{exerciseSummary(t.exercises)}</span>
+              </button>
+              <button
+                type="button"
+                className="icon-btn icon-btn-small"
+                aria-label={`Rename or delete ${t.name}`}
+                onClick={() => {
+                  setEditing(t.id)
+                  setName(t.name)
+                }}
+              >
+                <PencilIcon size={16} />
+              </button>
+            </li>
+          ),
+        )}
+      </ul>
+    </section>
+  )
+}
+
 export default function WorkoutsPage() {
   const [older, setOlder] = useState<Workout[]>([])
   const [cursor, setCursor] = useState<string | null>(null)
@@ -100,6 +187,8 @@ export default function WorkoutsPage() {
           <PlusIcon size={20} /> Start a workout
         </Link>
       )}
+      <Templates workoutRunning={inProgress !== null} />
+      {workouts.length > 0 && <h2 className="list-heading">History</h2>}
       <ErrorAlert error={error} />
       {!loading && workouts.length === 0 && (
         <Empty>
@@ -152,7 +241,7 @@ export function WorkoutEditorPage() {
       <WorkoutForm
         workout={workout ?? undefined}
         defaultName={`Workout ${count + 1}`}
-        onSaved={(saved) => navigate(`/workouts/${saved.id}`)}
+        onSaved={(saved) => navigate(`/workouts/${saved.id}`, { replace: true })}
         onDiscard={() => navigate(workout ? `/workouts/${workout.id}` : '/log/workouts')}
         onDelete={workout ? () => remove(workout) : undefined}
       />
@@ -168,6 +257,20 @@ export function WorkoutDetailPage() {
   const library = useExerciseLibrary()
   const [info, setInfo] = useState<LibraryExercise | null>(null)
   const { data: workout, error, loading } = useAsync(() => api.get<Workout>(`/api/workouts/${id}`), [id])
+  const [templateName, setTemplateName] = useState<string | null>(null)
+  const [templateSaved, setTemplateSaved] = useState<string | null>(null)
+  const [templateError, setTemplateError] = useState<unknown>(null)
+
+  async function saveTemplate(workout: Workout, name: string) {
+    setTemplateError(null)
+    try {
+      await api.post('/api/templates', templateFromWorkout(workout, name))
+      setTemplateName(null)
+      setTemplateSaved(`Saved as the template "${name.trim()}". Start it from Log → Workouts.`)
+    } catch (err) {
+      setTemplateError(err)
+    }
+  }
 
   if (loading) return <main className="page" />
   if (error || !workout) {
@@ -251,6 +354,45 @@ export function WorkoutDetailPage() {
       })}
 
       {workout.notes && <p className="notes">{workout.notes}</p>}
+
+      {mine && (
+        <div className="save-template">
+          <ErrorAlert error={templateError} />
+          {templateSaved && (
+            <div className="notice" role="status">
+              {templateSaved}
+            </div>
+          )}
+          {templateName === null ? (
+            !templateSaved && (
+              <button type="button" className="btn btn-secondary" onClick={() => setTemplateName(workout.name)}>
+                Save as template
+              </button>
+            )
+          ) : (
+            <form
+              className="card form"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void saveTemplate(workout, templateName)
+              }}
+            >
+              <div className="field">
+                <label htmlFor="template-name">Template name</label>
+                <input id="template-name" autoFocus maxLength={100} placeholder="Push day" value={templateName} onChange={(e) => setTemplateName(e.target.value)} />
+              </div>
+              <div className="actions">
+                <button className="btn" type="submit">
+                  Save template
+                </button>
+                <button className="btn btn-secondary" type="button" onClick={() => setTemplateName(null)}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
 
       <Sheet title={info?.name ?? ''} open={info !== null} onClose={() => setInfo(null)}>
         {info && <ExerciseDetail exercise={info} />}

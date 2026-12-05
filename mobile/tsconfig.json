@@ -3,5 +3,5 @@
   "compilerOptions": {
     "strict": true
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "app.config.ts", "../web/src/lib/format.ts", "../web/src/lib/nutrition.ts", "../web/src/lib/exercises.ts", "../web/src/api/types.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "app.config.ts", "../web/src/lib/format.ts", "../web/src/lib/nutrition.ts", "../web/src/lib/exercises.ts", "../web/src/lib/templates.ts", "../web/src/api/types.ts"]
 }

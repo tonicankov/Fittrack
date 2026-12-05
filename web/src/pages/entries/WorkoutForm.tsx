@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../../api/client'
-import type { ExerciseKind, Workout, WorkoutRequest } from '../../api/types'
+import type { ExerciseKind, Workout, WorkoutRequest, WorkoutTemplate } from '../../api/types'
 import DurationInput from '../../components/DurationInput'
 import ExerciseDetail from '../../components/ExerciseDetail'
 import ExercisePicker, { ExerciseThumb, useExerciseLibrary } from '../../components/ExercisePicker'
@@ -61,6 +61,24 @@ let nextKey = Date.now()
 
 const emptySet = (): SetDraft => ({ weightKg: '', reps: '', done: false })
 
+/** A template's exercises, with its kg and reps filled in but no set ticked off yet. */
+function fromTemplate(template: WorkoutTemplate): ExerciseDraft[] {
+  return template.exercises.map((x) => ({
+    key: nextKey++,
+    name: x.name,
+    exerciseId: x.exerciseId,
+    kind: x.kind,
+    sets: x.sets.map((s) => ({ weightKg: s.weightKg ? String(s.weightKg) : '', reps: String(s.reps), done: false })),
+    seconds: x.durationSeconds,
+    distanceKm: x.distanceKm == null ? '' : String(x.distanceKm),
+  }))
+}
+
+/** Makes a template the workout in progress; the editor then opens with it. Replaces any running workout. */
+export function startFromTemplate(template: WorkoutTemplate) {
+  saveDraft({ startedAt: new Date().toISOString(), name: template.name, date: today(), manualSeconds: null, notes: '', exercises: fromTemplate(template) })
+}
+
 function fromWorkout(workout: Workout): ExerciseDraft[] {
   return workout.exercises.map((x) => ({
     key: nextKey++,
@@ -107,16 +125,7 @@ export default function WorkoutForm({ workout, defaultName, onSaved, onDiscard, 
         exercises: fromWorkout(workout),
       }
     }
-    return (
-      loadDraft() ?? {
-        startedAt: new Date().toISOString(),
-        name: defaultName,
-        date: today(),
-        manualSeconds: null,
-        notes: '',
-        exercises: [],
-      }
-    )
+    return loadDraft() ?? { startedAt: new Date().toISOString(), name: defaultName, date: today(), manualSeconds: null, notes: '', exercises: [] }
   })
   const [picking, setPicking] = useState(false)
   const [editingTime, setEditingTime] = useState(false)

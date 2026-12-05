@@ -17,6 +17,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ActivityPost> ActivityPosts => Set<ActivityPost>();
     public DbSet<UserAvatar> UserAvatars => Set<UserAvatar>();
     public DbSet<StepCount> StepCounts => Set<StepCount>();
+    public DbSet<SavedFood> SavedFoods => Set<SavedFood>();
+    public DbSet<WorkoutTemplate> WorkoutTemplates => Set<WorkoutTemplate>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -49,6 +51,24 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             // MEDIUMBLOB holds up to 16 MB; the API accepts far less
             e.Property(a => a.Data).HasColumnType("mediumblob");
             e.HasOne<User>().WithOne().HasForeignKey<UserAvatar>(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SavedFood>(e =>
+        {
+            e.Property(f => f.Name).HasMaxLength(100);
+            e.Property(f => f.ProteinG).HasPrecision(6, 1);
+            e.Property(f => f.CarbsG).HasPrecision(6, 1);
+            e.Property(f => f.FatG).HasPrecision(6, 1);
+            e.HasIndex(f => new { f.UserId, f.Name }).IsUnique();
+            e.HasOne<User>().WithMany().HasForeignKey(f => f.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<WorkoutTemplate>(e =>
+        {
+            e.Property(t => t.Name).HasMaxLength(100);
+            e.Property(t => t.ExercisesJson).HasColumnType("longtext");
+            e.HasIndex(t => new { t.UserId, t.UpdatedAt });
+            e.HasOne<User>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<StepCount>(e =>
