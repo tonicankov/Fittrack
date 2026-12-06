@@ -1,154 +1,79 @@
 # FitTrack
 
-A small social fitness tracker for a group of friends. Log workouts set by set, food with calories and macros, and body weight and steps; set a target weight and get daily calorie and protein targets from it; follow what your friends share in a live feed; and see your progress on a dashboard.
+A training, food and body-weight tracker for a small group of friends, with a website and an Android app. I built it for my girlfriend and me, and it runs at [fittrackt.duckdns.org](https://fittrackt.duckdns.org) (sign-up is invite-only).
 
-**Stack:** C# · ASP.NET Core 10 (minimal APIs) · Entity Framework Core 10 · MySQL 8.4 · SignalR · React 18 + TypeScript (Vite) · Recharts · React Native (Expo) for Android · Docker · xUnit + Testcontainers · GitHub Actions
+<p>
+  <img src="docs/screenshots/light-feed.jpg" width="24%" alt="Feed with a training calendar and friends' workouts">
+  <img src="docs/screenshots/light-workout.jpg" width="24%" alt="A workout in progress, sets ticked off as they are done">
+  <img src="docs/screenshots/light-exercise.jpg" width="24%" alt="An exercise with its movement, muscles worked and instructions">
+  <img src="docs/screenshots/dark-progress.jpg" width="24%" alt="Today's calorie and protein target in the dark theme">
+</p>
 
-## Features
+## What it does
 
-- **Invite-only accounts.** Members create invite links; whoever joins with one becomes their friend automatically. JWT authentication, passwords hashed with PBKDF2.
-- **Workouts** like a gym logbook: a stopwatch runs from the moment you start (or type the time in), you add exercises from a library of about 750, enter kg and reps per set and tick each set off as you finish it.
-- **Exercise library** from the public-domain [free-exercise-db](https://github.com/yuhonas/free-exercise-db), sorted into strength, calisthenics and cardio. Each exercise shows its start and end photos in turn as the movement, the muscles it trains on a body diagram, and step-by-step instructions.
-- **Food** with calories and optional protein, carbs and fat, per day.
-- **Body**: weight and body fat, and daily steps.
-- **One goal: a target weight.** From sex, age, height, how active your normal day is, your logged steps and your last 7 days of workouts, the app works out what you burn and sets a daily calorie target (a deficit to lose, a surplus to gain) and a protein target. See `web/src/lib/nutrition.ts`.
-- **Calendars** in the feed: the days you trained, and the days your diet was on track (at least 85% of the protein target, and calories within −10%/+20% of target when gaining, −20%/+10% when losing).
-- **Live feed.** Workouts appear in your friends' feeds the moment they are saved, over SignalR, and open to show every set.
-- **Profile pictures**, cropped and scaled in the browser before upload.
-- **Progress dashboard**: today's targets against what you ate, weight trend against your target, workouts per week and weight lifted per week.
-- **Light and dark** themes that follow the phone.
+**Workouts work like a gym logbook.** A stopwatch starts when you open a workout. You add exercises from a library of about 750, type in kg and reps, and tick each set off as you finish it. Routines you repeat can be saved as templates, so the next session opens with last time's numbers filled in. Every exercise has photos of its start and end position, played in turn as the movement, plus the muscles it trains on a body diagram and step-by-step instructions.
 
-## Run it
+**Your only goal is a target weight.** From your sex, age, height and how active a normal day is, the app estimates what you burn (Mifflin-St Jeor). It then adjusts that with the steps you log and your workouts from the last seven days. The daily calorie target is a deficit to lose weight or a surplus to gain it, sized to reach the target by the date you pick, within safe limits. A protein target comes with it. The maths is in [`nutrition.ts`](web/src/lib/nutrition.ts) and is shared by the website and the app.
 
-You need [Docker](https://www.docker.com/). From the repository root:
+**Food logging is quick.** Foods you eat often are saved, and typing a few letters fills in their calories and macros.
 
-```bash
-docker compose up --build
+**The feed shows what friends do.** When a friend finishes a workout, it appears in your feed straight away, and you can open it to see every set. Two calendars show the days you trained and the days your diet was on track: at least 85% of the protein target, with calories within a range that leaves more room upwards when you are gaining and downwards when you are losing.
+
+<p>
+  <img src="docs/screenshots/light-diet.jpg" width="32%" alt="Diet calendar with on-track and off-track days">
+  <img src="docs/screenshots/light-food.jpg" width="32%" alt="Logging food, with saved foods to pick from">
+  <img src="docs/screenshots/dark-workouts.jpg" width="32%" alt="Workout templates and history in the dark theme">
+</p>
+
+<p>
+  <img src="docs/screenshots/desktop-progress.jpg" width="100%" alt="The progress page on a laptop: today's target, weight trend and training volume">
+</p>
+
+## How it is built
+
+```mermaid
+flowchart LR
+  web["Website<br/>React + TypeScript"] --> caddy
+  app["Android app<br/>React Native"] --> caddy
+  caddy["Caddy<br/>HTTPS"] --> nginx["nginx<br/>static files"]
+  nginx -- "/api, /hubs" --> api["ASP.NET Core 10 API<br/>REST + SignalR"]
+  api --> db[("MySQL 8.4")]
+  backup["Nightly backup"] --> db
 ```
 
-Open <http://localhost:8080>. Without a `.env` file this uses development passwords and a public JWT key, which is fine on your own computer only.
+Everything runs in Docker Compose on one small VPS. Caddy gets and renews the certificate; the API and the database are not reachable from outside.
 
-FitTrack is invite-only, so the very first account needs an invite that nobody issued. While no account exists, the API writes one to its log:
+- **API:** ASP.NET Core minimal APIs, one folder per feature (endpoints, service, models). Entity Framework Core with migrations that the API applies on startup. JWT authentication, passwords hashed with PBKDF2, validation errors returned as problem details with a message per field.
+- **Live feed:** a SignalR hub. Each connection joins its member's own group, and a saved workout is pushed only to the groups of the friends allowed to see it. Clients reload what they missed after a reconnect, which happens a lot on phones.
+- **Privacy rule in one place:** every query for entries goes through one filter, "mine, or shared by a friend". The friendship check is an `EXISTS` subquery, so it runs in SQL. Friends see how far you are towards a goal, but not the weights behind it.
+- **Days in local time:** timestamps are stored in UTC, and "today" and "this week" are worked out in each member's time zone, so a late snack counts for the right day.
+- **Website:** React 18, TypeScript and Vite, with Recharts for the charts. Light and dark themes follow the device. Each kind of entry has the colour of an Olympic weight plate: blue for workouts, green for food, yellow for body and red for goals.
+- **Android app:** React Native with Expo Router. It reuses the website's API types, calorie maths, exercise library and formatting code directly from `web/src`, so the two cannot disagree. A workout in progress is kept on the phone, so closing the app loses nothing.
+- **Exercise library:** built from the public-domain [free-exercise-db](https://github.com/yuhonas/free-exercise-db) by [a small script](web/scripts/build-exercises.py), which sorts the exercises into strength, calisthenics and cardio.
 
-```bash
-docker compose logs api | grep "invite code"
-```
+## Testing and CI
 
-Register with that code, then invite everyone else from the Friends page.
+The API is tested through HTTP against a real MySQL database that [Testcontainers](https://dotnet.testcontainers.org/) starts for the run: accounts, invites, friendships and privacy, workouts, food, the feed, goals and stats. The calorie maths, date handling and other client logic have unit tests in Vitest.
 
-## Host it
+On every push, GitHub Actions:
 
-On a server, FitTrack runs with `docker-compose.prod.yml` layered on top. It refuses to start without your own secrets, serves the app over HTTPS through Caddy (certificates from Let's Encrypt, renewed automatically), keeps MySQL and the web container off the internet and adds a backup service. Point a domain at the server first and put it in `DOMAIN`.
+- runs the backend and client tests;
+- type-checks and builds the website;
+- starts the whole Docker stack with production settings and checks it over HTTPS, including a login after a restart and a database backup;
+- builds a signed Android APK when the app changes and publishes it as a release.
 
-```bash
-cp .env.example .env    # fill in every value (openssl rand -hex 32) and uncomment COMPOSE_FILE
-docker compose up -d --build
-```
+## Stack
 
-To deploy a new version: `git pull && docker compose up -d --build`. The API applies any new database migrations when it starts.
+C# · ASP.NET Core 10 · Entity Framework Core 10 · MySQL 8.4 · SignalR · React 18 · TypeScript · Vite · React Native (Expo) · Docker · Caddy · xUnit · Testcontainers · Vitest · GitHub Actions
 
-**Backups.** The `backup` service dumps the database into `backups/` on the server once a day and keeps the newest 14. For a backup right now, and to restore one:
-
-```bash
-docker compose exec backup bash /backup.sh once
-docker compose exec -T db sh -c 'mysql -u root -p"$MYSQL_ROOT_PASSWORD"' < backups/fittrack-YYYYMMDD-HHMMSS.sql
-```
-
-The dumps live on the same server, so copy one somewhere else now and then.
-
-## Develop
-
-Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), [Node.js 22](https://nodejs.org/) and Docker.
-
-```bash
-# Database in Docker
-docker compose up -d db
-
-# API on http://localhost:5080 (applies database migrations on start)
-dotnet run --project src/FitTrack.Api
-
-# Web client on http://localhost:5173 (proxies /api and /hubs to the API)
-cd web
-npm install
-npm run dev
-```
-
-**Changing the data model.** After editing an entity or `AppDbContext`, add a migration and commit it with the change. The API applies it on its next start, locally and on the server, without losing data:
-
-```bash
-dotnet tool restore
-dotnet ef migrations add AddMealNotes --project src/FitTrack.Api --output-dir Data/Migrations
-```
-
-In development the OpenAPI document is served at <http://localhost:5080/openapi/v1.json>, and `src/FitTrack.Api/FitTrack.Api.http` has requests you can send from VS Code (REST Client) or Rider.
-
-## Android app
-
-`mobile/` is the Android app, built with React Native and Expo. It has the same screens as the website and talks to the server at `https://fittrackt.duckdns.org` (set `EXPO_PUBLIC_API_URL` to build it for another server). The API types, the calorie math, the exercise library and the formatting helpers are the web client's own files in `web/src`, so both apps always agree.
-
-**Installing it.** Every push to `main` that touches the app builds a new APK and publishes it as a GitHub release. On the phone, open <https://github.com/tonicankov/Fittrack/releases/latest/download/fittrack.apk>, allow the browser to install apps when Android asks, and install. An update installs the same way, over the old version.
-
-**Signing.** Updates only install over the old version when both are signed with the same key. The workflow reads it from two repository secrets: `ANDROID_KEYSTORE_BASE64` (the keystore file, base64-encoded) and `ANDROID_KEYSTORE_PASSWORD`. Keep a copy of the keystore somewhere safe: without it, the next build can only be installed after uninstalling the app.
-
-**Developing.** With an Android phone on USB or an emulator and the [Android SDK](https://developer.android.com/studio) installed:
-
-```bash
-cd mobile
-npm install
-npx expo run:android
-```
-
-## Tests
-
-```bash
-dotnet test           # unit + integration tests; integration tests start MySQL with Testcontainers, so Docker must run
-cd web && npm test    # client unit tests
-```
-
-GitHub Actions runs both on every push, type-checks and builds the client, and starts the whole Docker stack for a smoke test through nginx.
-
-## Project layout
+## Repository
 
 ```
-src/FitTrack.Api/
-  Domain/        entities and enums
-  Data/          AppDbContext: keys, indexes, conversions, cascade deletes
-  Auth/          JWT options and token creation
-  Common/        problem-details errors, validation, time zones, paging
-  Features/      one folder per area: endpoints, service, request/response models
-    Accounts/ Invites/ Friends/ Workouts/ Meals/ Measurements/ Steps/ Goals/ Feed/ Stats/
-tests/FitTrack.Api.Tests/
-  ApiFactory.cs  boots the API against a throwaway MySQL container
-mobile/
-  src/app/       screens (Expo Router: one file per screen)
-  src/components/  building blocks, the workout editor, charts, calendar
-  plugins/       release signing for the APK
-web/
-  src/api/       typed fetch client and DTO types
-  src/pages/     feed, logging, progress, friends, settings
-  src/lib/       calorie targets (nutrition.ts), exercise library, formatting
-  public/exercises.json  the exercise library, built by scripts/build-exercises.py
-  nginx.conf     serves the build and proxies /api and /hubs in Docker
+src/FitTrack.Api/     the API: Domain, Data (EF Core, migrations), Features/*, Auth
+tests/                API integration tests
+web/                  the website; web/src/lib holds the code shared with the app
+mobile/               the Android app
+deploy/               Caddy configuration and the backup script
 ```
 
-## Design notes
-
-- **Visibility is one rule in one place.** `VisibilityService.VisibleTo` filters any query of owned entries to "mine, or shared by a friend". The friendship check is an `EXISTS` subquery, so it stays in SQL.
-- **Friendships are stored once**, in the direction they were requested; "are A and B friends" looks both ways.
-- **Feed posts are stored**, pointing at the workout or goal they are about. A post is removed (and removed live from friends' screens) when its entry is deleted or made private.
-- **Times are UTC, days are local.** Timestamps are stored in UTC; "today" and "this week" are evaluated in each member's own time zone, so a late-night snack counts for the right day.
-- **Friends see goal progress, not the numbers behind it.** Progress can come from private entries, so for someone else's goal the API returns the percentage but hides current and starting values.
-- **The dashboard is computed on demand** from the member's own entries and is never shown to anyone else.
-
-## Updating the exercise library
-
-```bash
-git clone --depth 1 https://github.com/yuhonas/free-exercise-db.git /tmp/free-exercise-db
-python3 web/scripts/build-exercises.py /tmp/free-exercise-db/dist/exercises.json web/public/exercises.json
-```
-
-The photos are loaded straight from that repository on GitHub, so they are not part of this one.
-
-## Not in this version
-
-Habits and streaks, kudos and comments, food database lookup, workout templates, password reset by e-mail, and refresh tokens.
+To run it locally you only need Docker: `docker compose up --build`, then open <http://localhost:8080>. The API log prints an invite code for the first account.
