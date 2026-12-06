@@ -1,0 +1,33 @@
+name: gen
+on:
+  push:
+    branches: [gen-tmp]
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Start FitTrack and add demo data
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 90); do curl -fs http://localhost:8080/health && break; sleep 2; done
+          CODE=$(docker compose logs api | grep -oE 'invite code [A-Z0-9]+' | head -1 | awk '{print $3}')
+          TOKEN=$(curl -fs -X POST http://localhost:8080/api/auth/register -H 'Content-Type: application/json' \
+            -d "{\"inviteCode\":\"$CODE\",\"email\":\"member@example.com\",\"displayName\":\"Alex\",\"password\":\"password123\",\"timeZone\":\"Europe/Amsterdam\"}" | jq -r .accessToken)
+          INVITE=$(curl -fs -X POST http://localhost:8080/api/invites -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{}' | jq -r .code)
+          FRIEND=$(curl -fs -X POST http://localhost:8080/api/auth/register -H 'Content-Type: application/json' \
+            -d "{\"inviteCode\":\"$INVITE\",\"email\":\"friend@example.com\",\"displayName\":\"Sam\",\"password\":\"password123\",\"timeZone\":\"Europe/Amsterdam\"}" | jq -r .accessToken)
+          bash .github/screens/seed.sh "$TOKEN" "$FRIEND"
+      - name: Screenshots
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright@1.49.1 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          cp $GITHUB_WORKSPACE/.github/screens/shots.mjs . && node shots.mjs
+      - name: Push the screenshots to this branch
+        if: always()
+        run: |
+          rm -rf shots && cp -r /tmp/pw/shots shots
+          git config user.name ci && git config user.email ci@localhost
+          git add shots && git commit -qm "Screenshots [skip ci]" && git push -q origin HEAD:gen-tmp
