@@ -6,14 +6,14 @@ A training, food and body-weight tracker for a small group of friends, with a we
   <img src="docs/screenshots/light-feed.jpg" width="24%" alt="Feed with a training calendar and friends' workouts">
   <img src="docs/screenshots/light-workout.jpg" width="24%" alt="A workout in progress, sets ticked off as they are done">
   <img src="docs/screenshots/light-exercise.jpg" width="24%" alt="An exercise with its movement, muscles worked and instructions">
-  <img src="docs/screenshots/dark-progress.jpg" width="24%" alt="Today's calorie and protein target in the dark theme">
+  <img src="docs/screenshots/dark-progress.jpg" width="24%" alt="Today's calorie and macro targets in the dark theme">
 </p>
 
 ## What it does
 
 **Workouts work like a gym logbook.** A stopwatch starts when you open a workout. You add exercises from a library of about 750, type in kg and reps, and tick each set off as you finish it. Routines you repeat can be saved as templates, so the next session opens with last time's numbers filled in. Every exercise has photos of its start and end position, played in turn as the movement, plus the muscles it trains on a body diagram and step-by-step instructions.
 
-**Your only goal is a target weight.** From your sex, age, height and how active a normal day is, the app estimates what you burn (Mifflin-St Jeor). It then adjusts that with the steps you log and your workouts from the last seven days. The daily calorie target is a deficit to lose weight or a surplus to gain it, sized to reach the target by the date you pick, within safe limits. A protein target comes with it. The maths is in [`nutrition.ts`](web/src/lib/nutrition.ts) and is shared by the website and the app.
+**Your only goal is a target weight.** From your sex, age, height and how active a normal day is, the app estimates what you burn (Mifflin-St Jeor). It then adjusts that with the steps you log and your workouts from the last seven days. The daily calorie target is a deficit to lose weight or a surplus to gain it, sized to reach the target by the date you pick, within safe limits. Protein, carbs and fat targets come with it, split by the diet you pick: balanced, high protein or low fat. The maths is in [`nutrition.ts`](web/src/lib/nutrition.ts) and is shared by the website and the app.
 
 **Food logging is quick.** Foods you eat often are saved, and typing a few letters fills in their calories and macros.
 

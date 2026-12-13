@@ -5,7 +5,7 @@ import { api, query } from '../../api/client'
 import type { DailyTotals, Goal, WeekVolume, WeightTrend, WorkoutsPerWeek } from '../../api/types'
 import ChartCard from '../../components/ChartCard'
 import { ErrorAlert, Field, fieldError } from '../../components/Form'
-import TargetMeter from '../../components/TargetMeter'
+import TargetMeter, { nothingEaten } from '../../components/TargetMeter'
 import { addDays, formatDate, formatNumber, parseDate, parseNumber, today } from '../../lib/format'
 import type { Targets } from '../../lib/nutrition'
 import { useAsync } from '../../lib/useAsync'
@@ -151,7 +151,11 @@ function TodayCard() {
             {t ? formatNumber(t.calories, 0) : '–'}
             <small>kcal</small>
           </span>
-          {t && <span className="today-sub">and {t.proteinG} g protein</span>}
+          {t && (
+            <span className="today-sub">
+              {t.proteinG} g protein, {t.carbsG} g carbs, {t.fatG} g fat
+            </span>
+          )}
         </div>
         <div className="goal-box" data-kind="body">
           <span className="today-label">{t ? directionText[t.direction] : 'Weight'}</span>
@@ -186,16 +190,16 @@ function TodayCard() {
 
       {data.missing.length > 0 ? (
         <p className="hint-card">
-          Add your {data.missing.join(', ')} in <Link to="/settings">Me</Link> to get your calorie and protein targets.
+          Add your {data.missing.join(', ')} in <Link to="/settings">Me</Link> to get your calorie and macro targets.
         </p>
       ) : !current ? (
         <p className="hint-card">
-          <Link to="/log/body">Log your weight</Link> to get your calorie and protein targets.
+          <Link to="/log/body">Log your weight</Link> to get your calorie and macro targets.
         </p>
       ) : (
         t && (
           <>
-            <TargetMeter targets={t} calories={totals?.calories ?? 0} proteinG={totals?.proteinG ?? 0} />
+            <TargetMeter targets={t} eaten={totals ?? nothingEaten} />
             <Breakdown targets={t} />
           </>
         )

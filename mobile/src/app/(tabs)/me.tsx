@@ -6,7 +6,7 @@ import Avatar from '../../components/Avatar'
 import { Button, Card, digitsOnly, ErrorBox, Field, Icon, Input, Notice, Row, Screen, Segmented, T } from '../../components/ui'
 import { api, fieldError } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import { activityLevels, parseNumber, type ActivityLevel, type Me, type Sex } from '../../lib/shared'
+import { activityLevels, dietStyles, parseNumber, type ActivityLevel, type DietStyle, type Me, type Sex } from '../../lib/shared'
 import { useTheme } from '../../lib/theme'
 
 /** Lets the member pick a photo, crops it square, scales it to 320 px and uploads it. */
@@ -78,6 +78,7 @@ export default function MeScreen() {
     birthYear: user?.birthYear ? String(user.birthYear) : '',
     heightCm: user?.heightCm ? String(user.heightCm) : '',
     activityLevel: (user?.activityLevel ?? null) as ActivityLevel | null,
+    dietStyle: (user?.dietStyle ?? 'Balanced') as DietStyle,
   })
   const [error, setError] = useState<unknown>(null)
   const [saved, setSaved] = useState(false)
@@ -97,6 +98,7 @@ export default function MeScreen() {
           birthYear: parseNumber(form.birthYear),
           heightCm: parseNumber(form.heightCm),
           activityLevel: form.activityLevel,
+          dietStyle: form.dietStyle,
         }),
       )
       setSaved(true)
@@ -155,6 +157,27 @@ export default function MeScreen() {
               <View style={{ flex: 1 }}>
                 <T v="strong">{a.label}</T>
                 <T v="muted">{a.hint}</T>
+              </View>
+            </Pressable>
+          )
+        })}
+        <T v="label">Diet</T>
+        {dietStyles.map((d) => {
+          const selected = form.dietStyle === d.value
+          return (
+            <Pressable
+              key={d.value}
+              onPress={() => setForm({ ...form, dietStyle: d.value })}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 10, borderWidth: selected ? 2 : 1, borderColor: selected ? c.blue : c.line }}
+            >
+              <Icon name={selected ? 'radio-button-on' : 'radio-button-off'} color={selected ? c.blue : c.inkSoft} />
+              <View style={{ flex: 1 }}>
+                <T v="strong">{d.label}</T>
+                <T v="muted">
+                  {d.hint}: {d.proteinPerKg} g protein per kg, {Math.round(d.fatShare * 100)}% of calories from fat
+                </T>
               </View>
             </Pressable>
           )

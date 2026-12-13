@@ -6,7 +6,7 @@ import Avatar from '../../components/Avatar'
 import { ErrorAlert, Field, fieldError } from '../../components/Form'
 import { CameraIcon } from '../../components/Icons'
 import { parseNumber } from '../../lib/format'
-import { activityLevels } from '../../lib/nutrition'
+import { activityLevels, dietStyles } from '../../lib/nutrition'
 
 /** Crops the picture to a centred square and scales it to 320 px, so the upload is a few dozen KB. */
 async function squareJpeg(file: File, size = 320): Promise<Blob> {
@@ -99,6 +99,7 @@ export default function SettingsPage() {
     birthYear: user?.birthYear ? String(user.birthYear) : '',
     heightCm: user?.heightCm ? String(user.heightCm) : '',
     activityLevel: user?.activityLevel ?? null,
+    dietStyle: user?.dietStyle ?? 'Balanced',
   })
   const [error, setError] = useState<unknown>(null)
   const [saved, setSaved] = useState(false)
@@ -119,6 +120,7 @@ export default function SettingsPage() {
           birthYear: parseNumber(form.birthYear),
           heightCm: parseNumber(form.heightCm),
           activityLevel: form.activityLevel,
+          dietStyle: form.dietStyle,
         }),
       )
       setSaved(true)
@@ -188,6 +190,21 @@ export default function SettingsPage() {
               <span>
                 <strong>{a.label}</strong>
                 <span className="muted">{a.hint}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
+        <fieldset className="choice-list">
+          <legend>Diet</legend>
+          {dietStyles.map((d) => (
+            <label key={d.value} className="choice">
+              <input type="radio" name="diet" checked={form.dietStyle === d.value} onChange={() => setForm({ ...form, dietStyle: d.value })} />
+              <span>
+                <strong>{d.label}</strong>
+                <span className="muted">
+                  {d.hint}: {d.proteinPerKg} g protein per kg, {Math.round(d.fatShare * 100)}% of calories from fat
+                </span>
               </span>
             </label>
           ))}

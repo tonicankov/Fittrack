@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import { View } from 'react-native'
 import { WeekBars, WeightChart } from '../../components/Charts'
 import DateField from '../../components/DateField'
-import TargetMeter from '../../components/TargetMeter'
+import TargetMeter, { nothingEaten } from '../../components/TargetMeter'
 import { Button, Card, digitsOnly, ErrorBox, Field, Input, Notice, Row, Screen, Segmented, T } from '../../components/ui'
 import { api, fieldError, query } from '../../lib/api'
 import { addDays, formatDate, formatNumber, parseNumber, today, type DailyTotals, type Goal, type Targets, type WeekVolume, type WeightTrend, type WorkoutsPerWeek } from '../../lib/shared'
@@ -104,7 +104,7 @@ function TodayCard({ refresh }: { refresh: number }) {
             kcal
           </T>
         </Row>
-        {t && <T v="muted">and {t.proteinG} g protein</T>}
+        {t && <T v="muted">{`${t.proteinG} g protein, ${t.carbsG} g carbs, ${t.fatG} g fat`}</T>}
       </View>
 
       <View style={{ backgroundColor: c.surface2, borderLeftWidth: 5, borderLeftColor: c.yellow, borderRadius: 12, padding: 12, gap: 2 }}>
@@ -134,13 +134,13 @@ function TodayCard({ refresh }: { refresh: number }) {
       )}
 
       {data.missing.length > 0 ? (
-        <Notice>{`Add your ${data.missing.join(', ')} under Me to get your calorie and protein targets.`}</Notice>
+        <Notice>{`Add your ${data.missing.join(', ')} under Me to get your calorie and macro targets.`}</Notice>
       ) : !current ? (
-        <Notice>Log your weight under Log → Body to get your calorie and protein targets.</Notice>
+        <Notice>Log your weight under Log → Body to get your calorie and macro targets.</Notice>
       ) : (
         t && (
           <>
-            <TargetMeter targets={t} calories={totals?.calories ?? 0} proteinG={totals?.proteinG ?? 0} />
+            <TargetMeter targets={t} eaten={totals ?? nothingEaten} />
             <View style={{ borderTopWidth: 1, borderTopColor: c.line, paddingTop: 12 }}>
               <Breakdown targets={t} />
             </View>

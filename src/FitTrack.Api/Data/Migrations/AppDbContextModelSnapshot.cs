@@ -16,7 +16,7 @@ namespace FitTrack.Api.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             modelBuilder.Entity("FitTrack.Api.Domain.ActivityPost", b =>
@@ -397,6 +397,10 @@ namespace FitTrack.Api.Data.Migrations
 
                     b.Property<string>("DefaultVisibility")
                         .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("DietStyle")
                         .HasMaxLength(32)
                         .HasColumnType("varchar(32)");
 

@@ -7,7 +7,7 @@ import { useTheme } from '../../lib/theme'
 import { useAsync } from '../../lib/useAsync'
 import { useTargets } from '../../lib/useTargets'
 import DateField from '../DateField'
-import TargetMeter from '../TargetMeter'
+import TargetMeter, { nothingEaten } from '../TargetMeter'
 import { Button, Card, digitsOnly, Empty, EntryCard, ErrorBox, Field, Icon, IconButton, Input, Notice, Row, Segmented, T } from '../ui'
 
 const mealTypes: MealType[] = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
@@ -213,15 +213,7 @@ export default function FoodDay() {
 
       {dayTargets ? (
         <Card>
-          <TargetMeter targets={dayTargets} calories={totals?.calories ?? 0} proteinG={totals?.proteinG ?? 0} />
-          <Row gap={20}>
-            <T v="muted">
-              <T v="num">{formatNumber(totals?.carbsG ?? 0, 0)}</T> g carbs
-            </T>
-            <T v="muted">
-              <T v="num">{formatNumber(totals?.fatG ?? 0, 0)}</T> g fat
-            </T>
-          </Row>
+          <TargetMeter targets={dayTargets} eaten={totals ?? nothingEaten} />
         </Card>
       ) : (
         targets.data && (

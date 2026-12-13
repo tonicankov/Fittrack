@@ -1,19 +1,31 @@
-import { calorieBand, type Targets } from '../lib/nutrition'
 import { formatNumber } from '../lib/format'
+import { calorieBand, dietStyles, type Targets } from '../lib/nutrition'
 
-interface Props {
-  targets: Targets
+export interface Eaten {
   calories: number
   proteinG: number
+  carbsG: number
+  fatG: number
 }
 
-function Bar({ label, value, target, unit, band }: { label: string; value: number; target: number; unit: string; band?: [number, number] }) {
+type Macro = 'kcal' | 'protein' | 'carbs' | 'fat'
+
+interface BarProps {
+  macro: Macro
+  label: string
+  value: number
+  target: number
+  unit: string
+  band?: [number, number]
+}
+
+function Bar({ macro, label, value, target, unit, band }: BarProps) {
   const max = Math.max(target * 1.25, value)
   const pct = (v: number) => `${Math.min(100, (v / max) * 100)}%`
   const left = target - value
   const over = band ? value > band[1] : false
   return (
-    <div className="meter">
+    <div className="meter" data-macro={macro}>
       <div className="meter-head">
         <span className="meter-label">{label}</span>
         <span className="meter-value">
@@ -37,12 +49,21 @@ function Bar({ label, value, target, unit, band }: { label: string; value: numbe
   )
 }
 
-/** Calories and protein eaten against the day's targets. */
-export default function TargetMeter({ targets, calories, proteinG }: Props) {
+/** Calories, protein, carbs and fat eaten against the day's targets. */
+export default function TargetMeter({ targets, eaten }: { targets: Targets; eaten: Eaten }) {
+  const diet = dietStyles.find((d) => d.value === targets.diet)
   return (
     <div className="meters" data-kind="meal">
-      <Bar label="Calories" value={calories} target={targets.calories} unit="kcal" band={calorieBand(targets.calories, targets.direction)} />
-      <Bar label="Protein" value={proteinG} target={targets.proteinG} unit="g" />
+      <Bar macro="kcal" label="Calories" value={eaten.calories} target={targets.calories} unit="kcal" band={calorieBand(targets.calories, targets.direction)} />
+      <Bar macro="protein" label="Protein" value={eaten.proteinG} target={targets.proteinG} unit="g" />
+      <div className="meters-pair">
+        <Bar macro="carbs" label="Carbs" value={eaten.carbsG} target={targets.carbsG} unit="g" />
+        <Bar macro="fat" label="Fat" value={eaten.fatG} target={targets.fatG} unit="g" />
+      </div>
+      {diet && <span className="meter-note">{diet.label} diet. Change it under Me.</span>}
     </div>
   )
 }
+
+/** Zeros for a day with nothing eaten yet. */
+export const nothingEaten: Eaten = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 }

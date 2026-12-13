@@ -40,6 +40,14 @@ public enum ActivityLevel
     VeryActive,
 }
 
+/// <summary>How the daily calories are split into protein, carbs and fat.</summary>
+public enum DietStyle
+{
+    Balanced,
+    HighProtein,
+    LowFat,
+}
+
 public enum MealType
 {
     Breakfast,

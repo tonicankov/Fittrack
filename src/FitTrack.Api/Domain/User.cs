@@ -28,6 +28,9 @@ public class User
 
     public ActivityLevel? ActivityLevel { get; set; }
 
+    /// <summary>Balanced when not chosen.</summary>
+    public DietStyle? DietStyle { get; set; }
+
     /// <summary>When the profile picture last changed; null without one. Used to bust caches.</summary>
     public DateTime? AvatarUpdatedAt { get; set; }
 }

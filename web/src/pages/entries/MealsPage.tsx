@@ -4,7 +4,7 @@ import { api, query } from '../../api/client'
 import type { DailyTotals, Meal, MealType, SavedFood } from '../../api/types'
 import { Empty, ErrorAlert, Field, fieldError } from '../../components/Form'
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon } from '../../components/Icons'
-import TargetMeter from '../../components/TargetMeter'
+import TargetMeter, { nothingEaten } from '../../components/TargetMeter'
 import { addDays, formatDate, formatNumber, noonOf, parseNumber, toDateString, today } from '../../lib/format'
 import { useAsync } from '../../lib/useAsync'
 import { useTargets } from '../../lib/useTargets'
@@ -215,7 +215,9 @@ export default function MealsPage() {
       </div>
 
       {dayTargets ? (
-        <TargetMeter targets={dayTargets} calories={totals?.calories ?? 0} proteinG={totals?.proteinG ?? 0} />
+        <section className="card">
+          <TargetMeter targets={dayTargets} eaten={totals ?? nothingEaten} />
+        </section>
       ) : (
         targets.data && (
           <p className="hint-card">
@@ -232,14 +234,22 @@ export default function MealsPage() {
         )
       )}
 
-      <div className="macros" data-kind="meal">
-        <span>
-          <strong>{totals ? formatNumber(totals.carbsG, 0) : 0}</strong> g carbs
-        </span>
-        <span>
-          <strong>{totals ? formatNumber(totals.fatG, 0) : 0}</strong> g fat
-        </span>
-      </div>
+      {!dayTargets && totals && (
+        <div className="macros">
+          <span>
+            <strong>{formatNumber(totals.calories, 0)}</strong> kcal
+          </span>
+          <span>
+            <strong>{formatNumber(totals.proteinG, 0)}</strong> g protein
+          </span>
+          <span>
+            <strong>{formatNumber(totals.carbsG, 0)}</strong> g carbs
+          </span>
+          <span>
+            <strong>{formatNumber(totals.fatG, 0)}</strong> g fat
+          </span>
+        </div>
+      )}
 
       <ErrorAlert error={error} />
       {editing === 'new' ? (
