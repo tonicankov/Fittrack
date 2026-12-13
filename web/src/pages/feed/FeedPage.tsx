@@ -6,7 +6,7 @@ import { useAuth } from '../../auth/AuthContext'
 import Avatar from '../../components/Avatar'
 import Calendar, { monthEnd, monthStart, type DayMark } from '../../components/Calendar'
 import { Empty, ErrorAlert } from '../../components/Form'
-import { ChevronRightIcon, PlusIcon } from '../../components/Icons'
+import { BarbellIcon, ChevronRightIcon, PlusIcon, UtensilsIcon } from '../../components/Icons'
 import { today, timeAgo } from '../../lib/format'
 import { useHubEvent, useHubReconnects } from '../../lib/feedHub'
 import { onTrack } from '../../lib/nutrition'
@@ -158,10 +158,10 @@ export default function FeedPage() {
       <div className="card calendar-card">
         <div className="segmented" role="group" aria-label="Calendar">
           <button type="button" aria-pressed={calendar === 'training'} onClick={() => setCalendar('training')}>
-            Training
+            <BarbellIcon size={16} /> Training
           </button>
           <button type="button" aria-pressed={calendar === 'diet'} onClick={() => setCalendar('diet')}>
-            Diet
+            <UtensilsIcon size={16} /> Diet
           </button>
         </div>
         {calendar === 'training' ? <TrainingCalendar month={month} onMonthChange={setMonth} /> : <DietCalendar month={month} onMonthChange={setMonth} />}

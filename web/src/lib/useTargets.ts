@@ -35,6 +35,7 @@ export function useTargets(from: string, to: string) {
     birthYear: user?.birthYear ?? null,
     heightCm: user?.heightCm ?? null,
     activityLevel: user?.activityLevel ?? null,
+    dietStyle: user?.dietStyle ?? null,
   }
 
   const raw = state.data

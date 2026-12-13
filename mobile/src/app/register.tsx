@@ -49,7 +49,7 @@ export default function RegisterScreen() {
       </Card>
       <T v="muted">
         Already have an account?{' '}
-        <Link href="/login" style={{ color: c.blue }}>
+        <Link href="/login" style={{ color: c.primaryInk, fontFamily: 'Barlow_600SemiBold' }}>
           Log in
         </Link>
       </T>

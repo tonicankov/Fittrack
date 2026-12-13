@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import { NavLink, Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { FeedHubProvider } from '../lib/feedHub'
@@ -28,8 +28,9 @@ export default function Layout() {
             FitTrack
           </NavLink>
           <nav className="nav" aria-label="Main">
-            {links.map(({ to, label, end }) => (
+            {links.map(({ to, label, end, Icon }) => (
               <NavLink key={to} to={to} end={end}>
+                <Icon size={18} />
                 {label}
               </NavLink>
             ))}
@@ -57,11 +58,12 @@ export default function Layout() {
 }
 
 /** Tabs within a section, e.g. Workouts / Food / Body under Log. */
-export function SubNav({ links }: { links: { to: string; label: string; end?: boolean }[] }) {
+export function SubNav({ links }: { links: { to: string; label: string; end?: boolean; icon?: ReactNode }[] }) {
   return (
     <nav className="subnav" aria-label="Section">
       {links.map((link) => (
         <NavLink key={link.to} to={link.to} end={link.end ?? false}>
+          {link.icon}
           {link.label}
         </NavLink>
       ))}

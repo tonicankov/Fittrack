@@ -1,8 +1,8 @@
-// Daily calorie and protein targets, worked out from the profile, the latest weight,
+// Daily calorie and macro targets, worked out from the profile, the latest weight,
 // logged steps and logged workouts. The only goal a member sets is a target weight;
-// everything here follows from it.
+// everything here follows from it and the chosen diet style.
 
-import type { ActivityLevel, Sex } from '../api/types'
+import type { ActivityLevel, DietStyle, Sex } from '../api/types'
 import { addDays, parseDate } from './format'
 
 export type Direction = 'lose' | 'gain' | 'maintain'
@@ -12,6 +12,8 @@ export interface BodyProfile {
   birthYear: number | null
   heightCm: number | null
   activityLevel: ActivityLevel | null
+  /** Balanced when not chosen. */
+  dietStyle?: DietStyle | null
 }
 
 export interface WorkoutLoad {
@@ -37,6 +39,9 @@ export interface Targets {
   maintenance: number
   calories: number
   proteinG: number
+  carbsG: number
+  fatG: number
+  diet: DietStyle
   /** True when the everyday movement came from logged steps. */
   usedSteps: boolean
 }
@@ -47,6 +52,25 @@ export const activityLevels: { value: ActivityLevel; label: string; hint: string
   { value: 'Active', label: 'On my feet', hint: 'Standing or walking most of the day', factor: 1.45 },
   { value: 'VeryActive', label: 'Physical work', hint: 'Lifting and carrying all day', factor: 1.6 },
 ]
+
+/**
+ * How the calories are split. Protein follows body weight, fat is a share of the calories
+ * and carbs fill the rest.
+ */
+export const dietStyles: { value: DietStyle; label: string; hint: string; proteinPerKg: number; fatShare: number }[] = [
+  { value: 'Balanced', label: 'Balanced', hint: 'A bit of everything', proteinPerKg: 1.8, fatShare: 0.3 },
+  { value: 'HighProtein', label: 'High protein', hint: 'More protein, fewer carbs', proteinPerKg: 2.2, fatShare: 0.25 },
+  { value: 'LowFat', label: 'Low fat', hint: 'Less fat, more carbs', proteinPerKg: 1.8, fatShare: 0.2 },
+]
+
+/** Grams of protein, carbs and fat for a day's calories. */
+export function macroTargets(calories: number, weightKg: number, style: DietStyle | null | undefined) {
+  const diet = dietStyles.find((d) => d.value === style) ?? dietStyles[0]
+  const proteinG = Math.round(diet.proteinPerKg * weightKg)
+  const fatG = Math.round((calories * diet.fatShare) / 9)
+  const carbsG = Math.max(0, Math.round((calories - proteinG * 4 - fatG * 9) / 4))
+  return { diet: diet.value, proteinG, carbsG, fatG }
+}
 
 /** The profile fields still missing before targets can be worked out. */
 export function missingProfile(profile: BodyProfile): string[] {
@@ -137,7 +161,7 @@ export function targetsFor({ profile, weightKg, date, goal, steps, workouts }: T
 
   const maintenance = dailyLife + exercise
   const floor = sex === 'Female' ? 1200 : 1500
-  const calories = Math.max(floor, maintenance + adjustment(weightKg, goal, date))
+  const calories = roundTo(Math.max(floor, maintenance + adjustment(weightKg, goal, date)), 10)
 
   return {
     direction: directionFor(weightKg, goal),
@@ -145,19 +169,22 @@ export function targetsFor({ profile, weightKg, date, goal, steps, workouts }: T
     dailyLife: Math.round(dailyLife),
     exercise: Math.round(exercise),
     maintenance: roundTo(maintenance, 10),
-    calories: roundTo(calories, 10),
-    proteinG: Math.round(1.8 * weightKg),
+    calories,
+    ...macroTargets(calories, weightKg, profile.dietStyle),
     usedSteps,
   }
 }
 
-/** The allowed calorie range around the target: more room above when gaining, below when losing. */
+/**
+ * The calorie range that counts as on track. Gaining: anything from 10% under the target up,
+ * since eating more never hurts a bulk. Losing: anything up to 10% over, however far under.
+ */
 export function calorieBand(target: number, direction: Direction): [number, number] {
   switch (direction) {
     case 'gain':
-      return [target * 0.9, target * 1.2]
+      return [target * 0.9, Infinity]
     case 'lose':
-      return [target * 0.8, target * 1.1]
+      return [0, target * 1.1]
     default:
       return [target * 0.9, target * 1.1]
   }

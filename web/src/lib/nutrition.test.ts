@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adjustment, bmr, calorieBand, directionFor, onTrack, stepCalories, targetsFor, weightOn, workoutCalories, type BodyProfile } from './nutrition'
+import { adjustment, bmr, calorieBand, directionFor, macroTargets, onTrack, stepCalories, targetsFor, weightOn, workoutCalories, type BodyProfile } from './nutrition'
 
 const profile: BodyProfile = { sex: 'Male', birthYear: 1996, heightCm: 180, activityLevel: 'Sedentary' }
 
@@ -50,7 +50,15 @@ describe('targetsFor', () => {
     expect(t.bmr).toBe(1780)
     expect(t.calories).toBe(2140) // 1780 × 1.2 = 2136
     expect(t.proteinG).toBe(144)
+    expect(t.diet).toBe('Balanced')
     expect(t.usedSteps).toBe(false)
+  })
+
+  it('splits the calories by diet style', () => {
+    // Balanced: 1.8 g/kg protein, 30% of calories from fat, carbs fill the rest
+    expect(macroTargets(2000, 80, null)).toEqual({ diet: 'Balanced', proteinG: 144, fatG: 67, carbsG: 205 })
+    expect(macroTargets(2000, 80, 'HighProtein')).toEqual({ diet: 'HighProtein', proteinG: 176, fatG: 56, carbsG: 198 })
+    expect(macroTargets(2000, 80, 'LowFat')).toEqual({ diet: 'LowFat', proteinG: 144, fatG: 44, carbsG: 257 })
   })
 
   it('adds the last 7 days of workouts and steps, and subtracts the deficit', () => {
@@ -94,14 +102,17 @@ describe('targetsFor', () => {
 describe('onTrack', () => {
   const target = { calories: 2000, proteinG: 150 }
 
-  it('gives more room above the target when gaining', () => {
-    expect(calorieBand(2000, 'gain')).toEqual([1800, 2400])
-    expect(onTrack({ calories: 2350, proteinG: 130 }, { ...target, direction: 'gain' })).toBe(true)
+  it('counts any amount over the target when gaining', () => {
+    expect(calorieBand(2000, 'gain')).toEqual([1800, Infinity])
+    expect(onTrack({ calories: 3500, proteinG: 130 }, { ...target, direction: 'gain' })).toBe(true)
+    expect(onTrack({ calories: 1750, proteinG: 130 }, { ...target, direction: 'gain' })).toBe(false)
     expect(onTrack({ calories: 2350, proteinG: 130 }, { ...target, direction: 'lose' })).toBe(false)
   })
 
-  it('gives more room below the target when losing', () => {
-    expect(onTrack({ calories: 1650, proteinG: 140 }, { ...target, direction: 'lose' })).toBe(true)
+  it('counts any amount under the target when losing', () => {
+    expect(calorieBand(2000, 'lose')).toEqual([0, 2200])
+    expect(onTrack({ calories: 1200, proteinG: 140 }, { ...target, direction: 'lose' })).toBe(true)
+    expect(onTrack({ calories: 2250, proteinG: 140 }, { ...target, direction: 'lose' })).toBe(false)
     expect(onTrack({ calories: 1650, proteinG: 140 }, { ...target, direction: 'gain' })).toBe(false)
   })
 

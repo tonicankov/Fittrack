@@ -1,12 +1,13 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError, api, getAccessToken, request } from '../../api/client'
-import type { ActivityLevel, Me, Sex } from '../../api/types'
+import type { ActivityLevel, DietStyle, Me, Sex } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import Avatar from '../../components/Avatar'
 import { ErrorAlert, Field, fieldError } from '../../components/Form'
-import { CameraIcon } from '../../components/Icons'
+import { CameraIcon, CarbsIcon, FatIcon, LogOutIcon, PaletteIcon, ProteinIcon } from '../../components/Icons'
 import { parseNumber } from '../../lib/format'
-import { activityLevels } from '../../lib/nutrition'
+import { activityLevels, dietStyles } from '../../lib/nutrition'
+import { savedTheme, setTheme, type ThemeName } from '../../lib/theme'
 
 /** Crops the picture to a centred square and scales it to 320 px, so the upload is a few dozen KB. */
 async function squareJpeg(file: File, size = 320): Promise<Blob> {
@@ -33,6 +34,49 @@ async function uploadAvatar(file: File): Promise<Me> {
   })
   if (!response.ok) throw new ApiError(response.status, 'The picture did not upload. Try another one.')
   return (await response.json()) as Me
+}
+
+const dietIcons: Record<DietStyle, typeof ProteinIcon> = { Balanced: CarbsIcon, HighProtein: ProteinIcon, LowFat: FatIcon }
+const dietMacro: Record<DietStyle, string> = { Balanced: 'carbs', HighProtein: 'protein', LowFat: 'fat' }
+
+const themes: { value: ThemeName; label: string }[] = [
+  { value: 'classic', label: 'Classic' },
+  { value: 'pink', label: 'Pink' },
+]
+
+/** Classic or pink colours. Saved on this device only. */
+function ThemePicker() {
+  const [theme, setChosen] = useState(savedTheme())
+  return (
+    <section className="card settings-section">
+      <div className="title-row" style={{ marginBottom: 'var(--space-3)' }}>
+        <span className="badge-icon">
+          <PaletteIcon size={20} />
+        </span>
+        <h2>Colours</h2>
+      </div>
+      <div className="theme-options" role="group" aria-label="Colours">
+        {themes.map((t) => (
+          <button
+            key={t.value}
+            type="button"
+            className="theme-option"
+            aria-pressed={theme === t.value}
+            onClick={() => {
+              setTheme(t.value)
+              setChosen(t.value)
+            }}
+          >
+            <span className="theme-swatch" data-swatch={t.value} />
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <p className="muted small" style={{ margin: 'var(--space-3) 0 0' }}>
+        Only changes this device.
+      </p>
+    </section>
+  )
 }
 
 function AvatarPicker() {
@@ -99,6 +143,7 @@ export default function SettingsPage() {
     birthYear: user?.birthYear ? String(user.birthYear) : '',
     heightCm: user?.heightCm ? String(user.heightCm) : '',
     activityLevel: user?.activityLevel ?? null,
+    dietStyle: user?.dietStyle ?? 'Balanced',
   })
   const [error, setError] = useState<unknown>(null)
   const [saved, setSaved] = useState(false)
@@ -119,6 +164,7 @@ export default function SettingsPage() {
           birthYear: parseNumber(form.birthYear),
           heightCm: parseNumber(form.heightCm),
           activityLevel: form.activityLevel,
+          dietStyle: form.dietStyle,
         }),
       )
       setSaved(true)
@@ -134,7 +180,7 @@ export default function SettingsPage() {
       <div className="page-header">
         <h1>Me</h1>
         <button className="btn btn-secondary btn-small" onClick={logout}>
-          Log out
+          <LogOutIcon size={16} /> Log out
         </button>
       </div>
 
@@ -193,12 +239,35 @@ export default function SettingsPage() {
           ))}
         </fieldset>
 
+        <fieldset className="choice-list">
+          <legend>Diet</legend>
+          {dietStyles.map((d) => {
+            const DietIcon = dietIcons[d.value]
+            return (
+              <label key={d.value} className="choice" data-macro={dietMacro[d.value]}>
+                <input type="radio" name="diet" checked={form.dietStyle === d.value} onChange={() => setForm({ ...form, dietStyle: d.value })} />
+                <span className="badge-icon badge-icon-small">
+                  <DietIcon size={17} />
+                </span>
+                <span>
+                  <strong>{d.label}</strong>
+                  <span className="muted">
+                    {d.hint}: {d.proteinPerKg} g protein per kg, {Math.round(d.fatShare * 100)}% of calories from fat
+                  </span>
+                </span>
+              </label>
+            )
+          })}
+        </fieldset>
+
         <div>
           <button className="btn" type="submit" disabled={busy}>
             {busy ? 'Saving…' : 'Save'}
           </button>
         </div>
       </form>
+
+      <ThemePicker />
     </main>
   )
 }

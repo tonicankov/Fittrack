@@ -3,8 +3,8 @@ import { useCallback, useState } from 'react'
 import { View } from 'react-native'
 import { WeekBars, WeightChart } from '../../components/Charts'
 import DateField from '../../components/DateField'
-import TargetMeter from '../../components/TargetMeter'
-import { Button, Card, digitsOnly, ErrorBox, Field, Input, Notice, Row, Screen, Segmented, T } from '../../components/ui'
+import TargetMeter, { macroIcons, nothingEaten } from '../../components/TargetMeter'
+import { Badge, Button, Card, ErrorBox, Field, Hero, Icon, Input, Notice, PageTitle, Row, Screen, Segmented, T, digitsOnly } from '../../components/ui'
 import { api, fieldError, query } from '../../lib/api'
 import { addDays, formatDate, formatNumber, parseNumber, today, type DailyTotals, type Goal, type Targets, type WeekVolume, type WeightTrend, type WorkoutsPerWeek } from '../../lib/shared'
 import { fonts, useTheme } from '../../lib/theme'
@@ -94,21 +94,49 @@ function TodayCard({ refresh }: { refresh: number }) {
 
   return (
     <Card>
-      <View>
-        <T v="label">Today’s target</T>
+      <Hero style={{ margin: -16, marginBottom: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0, paddingBottom: 20 }}>
+        <Row gap={6}>
+          <Icon name="flame" size={18} color={c.onHero} />
+          <T v="label" color={c.onHero}>
+            Today’s target
+          </T>
+        </Row>
         <Row gap={6} style={{ alignItems: 'baseline' }}>
-          <T v="bigNum" color={c.green}>
+          <T v="bigNum" color={c.onHero}>
             {t ? formatNumber(t.calories, 0) : '–'}
           </T>
-          <T v="h3" color={c.inkSoft}>
+          <T v="h3" color={c.onHero}>
             kcal
           </T>
         </Row>
-        {t && <T v="muted">and {t.proteinG} g protein</T>}
-      </View>
+        {t && (
+          <Row gap={8} style={{ flexWrap: 'wrap' }}>
+            {(
+              [
+                ['protein', t.proteinG, 'protein'],
+                ['carbs', t.carbsG, 'carbs'],
+                ['fat', t.fatG, 'fat'],
+              ] as const
+            ).map(([macro, grams, label]) => (
+              <Row key={macro} gap={5} style={{ backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 999, paddingVertical: 4, paddingLeft: 7, paddingRight: 10 }}>
+                <Icon name={macroIcons[macro]} size={15} color={c.onHero} />
+                <T color={c.onHero} style={{ fontSize: 14 }}>
+                  <T v="num" color={c.onHero} style={{ fontSize: 17 }}>
+                    {grams}
+                  </T>{' '}
+                  g {label}
+                </T>
+              </Row>
+            ))}
+          </Row>
+        )}
+      </Hero>
 
       <View style={{ backgroundColor: c.surface2, borderLeftWidth: 5, borderLeftColor: c.yellow, borderRadius: 12, padding: 12, gap: 2 }}>
-        <T v="label">{t ? directionText[t.direction] : 'Weight'}</T>
+        <Row gap={8}>
+          <Badge name="scale-outline" color={c.yellow} size={28} />
+          <T v="label">{t ? directionText[t.direction] : 'Weight'}</T>
+        </Row>
         <T>
           <T style={{ fontFamily: fonts.displayBold, fontSize: 28 }}>{current ? formatNumber(current.weightKg) : '–'}</T>
           {goal ? (
@@ -134,13 +162,13 @@ function TodayCard({ refresh }: { refresh: number }) {
       )}
 
       {data.missing.length > 0 ? (
-        <Notice>{`Add your ${data.missing.join(', ')} under Me to get your calorie and protein targets.`}</Notice>
+        <Notice>{`Add your ${data.missing.join(', ')} under Me to get your calorie and macro targets.`}</Notice>
       ) : !current ? (
-        <Notice>Log your weight under Log → Body to get your calorie and protein targets.</Notice>
+        <Notice>Log your weight under Log → Body to get your calorie and macro targets.</Notice>
       ) : (
         t && (
           <>
-            <TargetMeter targets={t} calories={totals?.calories ?? 0} proteinG={totals?.proteinG ?? 0} />
+            <TargetMeter targets={t} eaten={totals ?? nothingEaten} />
             <View style={{ borderTopWidth: 1, borderTopColor: c.line, paddingTop: 12 }}>
               <Breakdown targets={t} />
             </View>
@@ -171,23 +199,32 @@ export default function ProgressScreen() {
 
   return (
     <Screen onRefresh={() => setPulls((n) => n + 1)}>
-      <T v="title">Progress</T>
+      <PageTitle>Progress</PageTitle>
       <ErrorBox error={weight.error ?? training.error} />
       <TodayCard refresh={pulls} />
 
       <Card>
-        <T v="h2">Body weight</T>
+        <Row gap={10}>
+          <Badge name="trending-down" color={c.yellow} />
+          <T v="h2">Body weight</T>
+        </Row>
         <Segmented value={range} onChange={setRange} options={ranges.map((r) => ({ value: r.value, label: r.label }))} />
         {points.length === 0 ? <T v="muted">No weigh-ins in this period.</T> : <WeightChart points={points} target={weight.data?.targetKg ?? null} />}
       </Card>
 
       <Card>
-        <T v="h2">Workouts per week</T>
+        <Row gap={10}>
+          <Badge name="calendar" color={c.blue} />
+          <T v="h2">Workouts per week</T>
+        </Row>
         <WeekBars data={(training.data?.[0].weeks ?? []).map((w) => ({ weekStart: w.weekStart, value: w.workouts }))} color={c.blue} />
       </Card>
 
       <Card>
-        <T v="h2">Weight lifted per week</T>
+        <Row gap={10}>
+          <Badge name="barbell" color={c.blue} />
+          <T v="h2">Weight lifted per week</T>
+        </Row>
         <WeekBars
           data={(training.data?.[1] ?? []).map((w) => ({ weekStart: w.weekStart, value: w.volumeKg }))}
           color={c.blue}

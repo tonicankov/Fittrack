@@ -136,6 +136,7 @@ public sealed class AccountService(
         user.BirthYear = request.BirthYear;
         user.HeightCm = request.HeightCm;
         user.ActivityLevel = request.ActivityLevel;
+        user.DietStyle = request.DietStyle ?? user.DietStyle;
         await db.SaveChangesAsync(ct);
         return MeDto.From(user);
     }

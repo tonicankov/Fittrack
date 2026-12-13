@@ -18,6 +18,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context'
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { errorMessage } from '../lib/api'
 import { fonts, kindColor, useTheme, type Kind } from '../lib/theme'
 
@@ -71,7 +72,7 @@ export function Screen({ children, onRefresh, refreshing = false, edges = ['top'
           <ScrollView
             contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 12 }}
             keyboardShouldPersistTaps="handled"
-            refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.blue} colors={[c.blue]} /> : undefined}
+            refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} colors={[c.primary]} /> : undefined}
           >
             {children}
           </ScrollView>
@@ -93,7 +94,7 @@ export function Card({ children, style, kind }: { children: ReactNode; style?: S
   return (
     <View
       style={[
-        { backgroundColor: c.surface, borderColor: c.line, borderWidth: 1, borderRadius: 16, padding: 16, gap: 12, overflow: 'hidden' },
+        { backgroundColor: c.surface, borderColor: c.line, borderWidth: 1, borderRadius: 18, padding: 16, gap: 12, overflow: 'hidden', ...shadow(c.isDark) },
         kind ? { borderLeftWidth: 5, borderLeftColor: kindColor(c, kind) } : null,
         style,
       ]}
@@ -118,6 +119,7 @@ export function EntryCard({ kind, onPress, children, style }: { kind: Kind; onPr
           borderLeftWidth: 5,
           borderLeftColor: kindColor(c, kind),
           borderRadius: 14,
+          ...shadow(c.isDark),
           paddingVertical: 12,
           paddingHorizontal: 14,
           gap: 4,
@@ -147,10 +149,10 @@ interface ButtonProps {
 export function Button({ title, onPress, variant = 'primary', icon, disabled, busy, small, large, style }: ButtonProps) {
   const c = useTheme()
   const colors: Record<ButtonVariant, { bg: string; fg: string; border: string }> = {
-    primary: { bg: c.blue, fg: c.onPlate, border: c.blue },
+    primary: { bg: c.primary, fg: c.onPrimary, border: c.primary },
     secondary: { bg: c.surface, fg: c.ink, border: c.lineStrong },
     danger: { bg: 'transparent', fg: c.danger, border: 'transparent' },
-    link: { bg: 'transparent', fg: c.blue, border: 'transparent' },
+    link: { bg: 'transparent', fg: c.primaryInk, border: 'transparent' },
   }
   const look = colors[variant]
   const height = variant === 'link' ? undefined : small ? 38 : large ? 56 : 48
@@ -164,7 +166,7 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, bu
         {
           height,
           paddingHorizontal: variant === 'link' ? 0 : small ? 12 : 16,
-          borderRadius: 10,
+          borderRadius: 12,
           borderWidth: variant === 'link' ? 0 : 1,
           backgroundColor: look.bg,
           borderColor: look.border,
@@ -173,8 +175,10 @@ export function Button({ title, onPress, variant = 'primary', icon, disabled, bu
           justifyContent: 'center',
           gap: 8,
           opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
+          transform: [{ scale: pressed && variant !== 'link' ? 0.98 : 1 }],
           alignSelf: variant === 'link' ? 'flex-start' : undefined,
         },
+        variant === 'primary' && !disabled ? { shadowColor: c.primary, shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 } : null,
         style,
       ]}
     >
@@ -225,8 +229,8 @@ export function Segmented<V extends string>({ value, options, onChange, style }:
               borderColor: c.line,
             }}
           >
-            {o.icon && <Ionicons name={o.icon} size={16} color={active ? c.ink : c.inkSoft} />}
-            <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: active ? c.ink : c.inkSoft }} numberOfLines={1}>
+            {o.icon && <Ionicons name={o.icon} size={16} color={active ? c.primaryInk : c.inkSoft} />}
+            <Text style={{ fontFamily: fonts.semibold, fontSize: 15, color: active ? c.primaryInk : c.inkSoft }} numberOfLines={1}>
               {o.label}
             </Text>
           </Pressable>
@@ -304,8 +308,83 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function Loading() {
   const c = useTheme()
-  return <ActivityIndicator style={{ marginTop: 32 }} color={c.blue} />
+  return <ActivityIndicator style={{ marginTop: 32 }} color={c.primary} />
+}
+
+/** A soft drop shadow for cards in light mode; dark mode relies on the border. */
+export const shadow = (isDark: boolean): ViewStyle =>
+  isDark ? {} : { shadowColor: '#0f1729', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 }
+
+/** An icon in a small rounded square tinted with a colour: a kind of entry or a macro. */
+export function Badge({ name, color, size = 36, solid }: { name: IconName; color: string; size?: number; solid?: boolean }) {
+  const c = useTheme()
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size * 0.3,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: solid ? color : color + (c.isDark ? '33' : '22'),
+      }}
+    >
+      <Ionicons name={name} size={size * 0.52} color={solid ? c.onPlate : color} />
+    </View>
+  )
+}
+
+/** A rounded label with a coloured dot, e.g. "18 g protein". */
+export function Chip({ color, children }: { color: string; children: ReactNode }) {
+  const c = useTheme()
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 3, paddingLeft: 7, paddingRight: 9, borderRadius: 999, backgroundColor: color + (c.isDark ? '30' : '1f') }}>
+      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} />
+      <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: c.ink }}>{children}</Text>
+    </View>
+  )
+}
+
+/** The theme's gradient behind its children, with plate rings in the corner. */
+export function Hero({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const c = useTheme()
+  return (
+    <View style={[{ borderRadius: 18, overflow: 'hidden', padding: 16, gap: 6 }, style]}>
+      <Svg style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} width="100%" height="100%">
+        <Defs>
+          <LinearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={c.hero[0]} />
+            <Stop offset="0.55" stopColor={c.hero[1]} />
+            <Stop offset="1" stopColor={c.hero[2]} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill="url(#hero)" />
+      </Svg>
+      <View style={{ position: 'absolute', right: -60, top: -60, width: 200, height: 200, borderRadius: 100, borderWidth: 22, borderColor: 'rgba(255,255,255,0.13)' }} />
+      {children}
+    </View>
+  )
 }
 
 /** Only digits, and one decimal separator when decimals are allowed. */
 export const digitsOnly = (text: string, decimals = false) => (decimals ? text.replace(/[^\d.,]/g, '') : text.replace(/\D/g, ''))
+
+/** A screen title with a short stripe of the theme's gradient under it. */
+export function PageTitle({ children }: { children: ReactNode }) {
+  const c = useTheme()
+  return (
+    <View style={{ gap: 6 }}>
+      <T v="title">{children}</T>
+      <Svg width={44} height={5}>
+        <Defs>
+          <LinearGradient id="title-stripe" x1="0" y1="0" x2="1" y2="0">
+            <Stop offset="0" stopColor={c.hero[0]} />
+            <Stop offset="0.55" stopColor={c.hero[1]} />
+            <Stop offset="1" stopColor={c.hero[2]} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="44" height="5" rx="2.5" fill="url(#title-stripe)" />
+      </Svg>
+    </View>
+  )
+}

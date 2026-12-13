@@ -11,17 +11,17 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: c.blue,
+        tabBarActiveTintColor: c.primaryInk,
         tabBarInactiveTintColor: c.inkSoft,
-        tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.line },
+        tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.line, height: 64, paddingTop: 6 },
         tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 12 },
         sceneStyle: { backgroundColor: c.paper },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Feed', tabBarIcon: ({ color, size }) => <Ionicons name="reorder-three-outline" color={color as string} size={size} /> }} />
-      <Tabs.Screen name="log" options={{ title: 'Log', tabBarIcon: ({ color, size }) => <Ionicons name="add-circle-outline" color={color as string} size={size} /> }} />
-      <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarIcon: ({ color, size }) => <Ionicons name="bar-chart-outline" color={color as string} size={size} /> }} />
-      <Tabs.Screen name="friends" options={{ title: 'Friends', tabBarIcon: ({ color, size }) => <Ionicons name="people-outline" color={color as string} size={size} /> }} />
+      <Tabs.Screen name="index" options={{ title: 'Feed', tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? 'flash' : 'flash-outline'} color={color as string} size={size} /> }} />
+      <Tabs.Screen name="log" options={{ title: 'Log', tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? 'add-circle' : 'add-circle-outline'} color={color as string} size={size} /> }} />
+      <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? 'stats-chart' : 'stats-chart-outline'} color={color as string} size={size} /> }} />
+      <Tabs.Screen name="friends" options={{ title: 'Friends', tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? 'people' : 'people-outline'} color={color as string} size={size} /> }} />
       <Tabs.Screen name="me" options={{ title: 'Me', tabBarIcon: ({ size }) => <Avatar name={user?.displayName ?? '?'} url={user?.avatarUrl} size={size + 2} /> }} />
     </Tabs>
   )

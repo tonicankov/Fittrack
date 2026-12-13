@@ -9,6 +9,7 @@ export type GoalStatus = 'Active' | 'Achieved' | 'Archived'
 export type PostType = 'WorkoutLogged' | 'GoalAchieved' | 'WeeklyTargetMet'
 export type Sex = 'Female' | 'Male'
 export type ActivityLevel = 'Sedentary' | 'Light' | 'Active' | 'VeryActive'
+export type DietStyle = 'Balanced' | 'HighProtein' | 'LowFat'
 
 export interface Me {
   id: string
@@ -21,6 +22,7 @@ export interface Me {
   birthYear: number | null
   heightCm: number | null
   activityLevel: ActivityLevel | null
+  dietStyle: DietStyle | null
   avatarUrl: string | null
 }
 

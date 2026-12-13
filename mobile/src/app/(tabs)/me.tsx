@@ -3,11 +3,70 @@ import * as ImagePicker from 'expo-image-picker'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import Avatar from '../../components/Avatar'
-import { Button, Card, digitsOnly, ErrorBox, Field, Icon, Input, Notice, Row, Screen, Segmented, T } from '../../components/ui'
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
+import { macroIcons } from '../../components/TargetMeter'
+import { Badge, Button, Card, ErrorBox, Field, Icon, Input, Notice, PageTitle, Row, Screen, Segmented, T, digitsOnly } from '../../components/ui'
 import { api, fieldError } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
-import { activityLevels, parseNumber, type ActivityLevel, type Me, type Sex } from '../../lib/shared'
-import { useTheme } from '../../lib/theme'
+import { activityLevels, dietStyles, parseNumber, type ActivityLevel, type DietStyle, type Me, type Sex } from '../../lib/shared'
+import { macroColor, themeHero, useTheme, useThemeChoice, type Macro, type ThemeName } from '../../lib/theme'
+
+const dietMacro: Record<DietStyle, Macro> = { Balanced: 'carbs', HighProtein: 'protein', LowFat: 'fat' }
+
+function Swatch({ name }: { name: ThemeName }) {
+  const [a, b, c] = themeHero(name)
+  return (
+    <Svg width="100%" height={44}>
+      <Defs>
+        <LinearGradient id={`swatch-${name}`} x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor={a} />
+          <Stop offset="0.5" stopColor={b} />
+          <Stop offset="1" stopColor={c} />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height="44" rx="10" fill={`url(#swatch-${name})`} />
+    </Svg>
+  )
+}
+
+/** Classic or pink colours, kept on this phone. */
+function ThemePicker() {
+  const c = useTheme()
+  const { name, setName } = useThemeChoice()
+  const options: { value: ThemeName; label: string }[] = [
+    { value: 'classic', label: 'Classic' },
+    { value: 'pink', label: 'Pink' },
+  ]
+  return (
+    <Card>
+      <Row gap={10}>
+        <Badge name="color-palette" color={c.primary} />
+        <T v="h2">Colours</T>
+      </Row>
+      <Row gap={12}>
+        {options.map((o) => {
+          const selected = name === o.value
+          return (
+            <Pressable
+              key={o.value}
+              onPress={() => setName(o.value)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              style={{ flex: 1, gap: 8, padding: 10, borderRadius: 14, borderWidth: 2, borderColor: selected ? c.primary : c.line, backgroundColor: c.surface }}
+            >
+              <Swatch name={o.value} />
+              <Row style={{ justifyContent: 'space-between' }}>
+                <T v="strong">{o.label}</T>
+                {selected && <Icon name="checkmark-circle" size={20} color={c.primary} />}
+              </Row>
+            </Pressable>
+          )
+        })}
+      </Row>
+      <T v="small">Only changes this phone.</T>
+    </Card>
+  )
+}
 
 /** Lets the member pick a photo, crops it square, scales it to 320 px and uploads it. */
 async function pickAvatar(): Promise<Me | null> {
@@ -78,6 +137,7 @@ export default function MeScreen() {
     birthYear: user?.birthYear ? String(user.birthYear) : '',
     heightCm: user?.heightCm ? String(user.heightCm) : '',
     activityLevel: (user?.activityLevel ?? null) as ActivityLevel | null,
+    dietStyle: (user?.dietStyle ?? 'Balanced') as DietStyle,
   })
   const [error, setError] = useState<unknown>(null)
   const [saved, setSaved] = useState(false)
@@ -97,6 +157,7 @@ export default function MeScreen() {
           birthYear: parseNumber(form.birthYear),
           heightCm: parseNumber(form.heightCm),
           activityLevel: form.activityLevel,
+          dietStyle: form.dietStyle,
         }),
       )
       setSaved(true)
@@ -110,8 +171,8 @@ export default function MeScreen() {
   return (
     <Screen>
       <Row style={{ justifyContent: 'space-between' }}>
-        <T v="title">Me</T>
-        <Button title="Log out" small variant="secondary" onPress={logout} />
+        <PageTitle>Me</PageTitle>
+        <Button title="Log out" icon="log-out-outline" small variant="secondary" onPress={logout} />
       </Row>
 
       <AvatarPicker />
@@ -149,9 +210,9 @@ export default function MeScreen() {
               onPress={() => setForm({ ...form, activityLevel: a.value })}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 10, borderWidth: selected ? 2 : 1, borderColor: selected ? c.blue : c.line }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 10, borderWidth: selected ? 2 : 1, borderColor: selected ? c.primary : c.line }}
             >
-              <Icon name={selected ? 'radio-button-on' : 'radio-button-off'} color={selected ? c.blue : c.inkSoft} />
+              <Icon name={selected ? 'radio-button-on' : 'radio-button-off'} color={selected ? c.primary : c.inkSoft} />
               <View style={{ flex: 1 }}>
                 <T v="strong">{a.label}</T>
                 <T v="muted">{a.hint}</T>
@@ -159,8 +220,33 @@ export default function MeScreen() {
             </Pressable>
           )
         })}
+        <T v="label">Diet</T>
+        {dietStyles.map((d) => {
+          const selected = form.dietStyle === d.value
+          const macro = dietMacro[d.value]
+          return (
+            <Pressable
+              key={d.value}
+              onPress={() => setForm({ ...form, dietStyle: d.value })}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, borderWidth: selected ? 2 : 1, borderColor: selected ? c.primary : c.line }}
+            >
+              <Badge name={macroIcons[macro]} color={macroColor(c, macro)} size={32} />
+              <View style={{ flex: 1 }}>
+                <T v="strong">{d.label}</T>
+                <T v="muted">
+                  {d.hint}: {d.proteinPerKg} g protein per kg, {Math.round(d.fatShare * 100)}% of calories from fat
+                </T>
+              </View>
+              <Icon name={selected ? 'radio-button-on' : 'radio-button-off'} color={selected ? c.primary : c.inkSoft} />
+            </Pressable>
+          )
+        })}
         <Button title="Save" onPress={save} busy={busy} />
       </Card>
+
+      <ThemePicker />
     </Screen>
   )
 }

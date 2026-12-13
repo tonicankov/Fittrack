@@ -2,13 +2,14 @@ import { useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Alert, Pressable, Switch, View } from 'react-native'
 import { api, fieldError, query } from '../../lib/api'
-import { addDays, formatDate, formatNumber, noonOf, parseNumber, toDateString, today, type DailyTotals, type Meal, type MealType, type SavedFood } from '../../lib/shared'
+import { addDays, formatDate, formatNumber, noonOf, parseNumber, searchFoods, toDateString, today, type DailyTotals, type Meal, type MealType, type SavedFood } from '../../lib/shared'
 import { useTheme } from '../../lib/theme'
 import { useAsync } from '../../lib/useAsync'
 import { useTargets } from '../../lib/useTargets'
 import DateField from '../DateField'
-import TargetMeter from '../TargetMeter'
-import { Button, Card, digitsOnly, Empty, EntryCard, ErrorBox, Field, Icon, IconButton, Input, Notice, Row, Segmented, T } from '../ui'
+import FoodLibrary, { FoodPreview } from '../FoodLibrary'
+import TargetMeter, { nothingEaten } from '../TargetMeter'
+import { Badge, Button, Card, digitsOnly, Empty, EntryCard, ErrorBox, Field, Icon, IconButton, Input, Notice, Row, Segmented, T } from '../ui'
 
 const mealTypes: MealType[] = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
 
@@ -20,62 +21,68 @@ function guessType(date = new Date()): MealType {
   return 'Snack'
 }
 
-/** Saved foods that match what is typed, most recently used first; the recent ones when nothing is typed. */
-function matchingFoods(foods: SavedFood[], text: string): SavedFood[] {
-  const words = text.toLowerCase().split(/\s+/).filter(Boolean)
-  return foods.filter((f) => words.every((w) => f.name.toLowerCase().includes(w))).slice(0, 6)
+/** How many saved foods show as quick picks under the name; the rest are in My foods. */
+const QUICK_PICKS = 6
+
+const grams = (g: number | null) => (g == null ? '' : String(g))
+
+const mealIcons = { Breakfast: 'sunny', Lunch: 'restaurant', Dinner: 'moon', Snack: 'nutrition' } as const
+
+/** Asks before removing a saved food. */
+function confirmForget(food: SavedFood, onRemove: () => Promise<void>) {
+  Alert.alert(`Remove "${food.name}"?`, 'It is removed from your saved foods. Meals you logged with it stay.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Remove', style: 'destructive', onPress: () => void onRemove() },
+  ])
 }
 
 interface MealFormProps {
   meal?: Meal
+  /** A saved food to start from, picked in My foods. */
+  food?: SavedFood
   day: string
   foods: SavedFood[]
   onFoodsChange: () => void
   onDone: () => void
 }
 
-function MealForm({ meal, day, foods, onFoodsChange, onDone }: MealFormProps) {
+function MealForm({ meal, food, day, foods, onFoodsChange, onDone }: MealFormProps) {
   const c = useTheme()
+  const start = meal ?? food
   const [form, setForm] = useState({
-    name: meal?.name ?? '',
+    name: start?.name ?? '',
     type: meal?.type ?? guessType(),
-    calories: meal ? String(meal.calories) : '',
-    proteinG: meal?.proteinG == null ? '' : String(meal.proteinG),
-    carbsG: meal?.carbsG == null ? '' : String(meal.carbsG),
-    fatG: meal?.fatG == null ? '' : String(meal.fatG),
+    calories: start ? String(start.calories) : '',
+    proteinG: grams(start?.proteinG ?? null),
+    carbsG: grams(start?.carbsG ?? null),
+    fatG: grams(start?.fatG ?? null),
   })
   const [saveFood, setSaveFood] = useState(!meal)
+  const [libraryOpen, setLibraryOpen] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
-  const suggestions = meal ? [] : matchingFoods(foods, form.name)
+  const suggestions = meal ? [] : searchFoods(foods, form.name).slice(0, QUICK_PICKS)
 
   function pick(food: SavedFood) {
     setForm({
       ...form,
       name: food.name,
       calories: String(food.calories),
-      proteinG: food.proteinG == null ? '' : String(food.proteinG),
-      carbsG: food.carbsG == null ? '' : String(food.carbsG),
-      fatG: food.fatG == null ? '' : String(food.fatG),
+      proteinG: grams(food.proteinG),
+      carbsG: grams(food.carbsG),
+      fatG: grams(food.fatG),
     })
   }
 
   function forget(food: SavedFood) {
-    Alert.alert(`Remove "${food.name}"?`, 'It is removed from your saved foods. Meals you logged with it stay.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await api.delete(`/api/foods/${food.id}`)
-            onFoodsChange()
-          } catch (err) {
-            setError(err)
-          }
-        },
-      },
-    ])
+    confirmForget(food, async () => {
+      try {
+        await api.delete(`/api/foods/${food.id}`)
+        onFoodsChange()
+      } catch (err) {
+        setError(err)
+      }
+    })
   }
 
   const set = (key: keyof typeof form, decimals = true) => (text: string) => setForm({ ...form, [key]: key === 'name' ? text : digitsOnly(text, decimals) })
@@ -148,6 +155,8 @@ function MealForm({ meal, day, foods, onFoodsChange, onDone }: MealFormProps) {
           ))}
         </Row>
       )}
+      {!meal && foods.length > 0 && <Button title={`All my foods (${foods.length})`} icon="book-outline" small variant="secondary" style={{ alignSelf: 'flex-start' }} onPress={() => setLibraryOpen(true)} />}
+      <FoodLibrary visible={libraryOpen} foods={foods} onClose={() => setLibraryOpen(false)} onPick={pick} onForget={forget} />
       <Segmented value={form.type} onChange={(type) => setForm({ ...form, type })} options={mealTypes.map((t) => ({ value: t, label: t }))} />
       <Row gap={8}>
         {box('calories', 'Calories', 'kcal')}
@@ -157,6 +166,7 @@ function MealForm({ meal, day, foods, onFoodsChange, onDone }: MealFormProps) {
         {box('carbsG', 'Carbs', 'g')}
         {box('fatG', 'Fat', 'g')}
       </Row>
+      <FoodPreview food={{ proteinG: parseNumber(form.proteinG), carbsG: parseNumber(form.carbsG), fatG: parseNumber(form.fatG) }} />
       <Row style={{ justifyContent: 'space-between' }}>
         <T v="strong">Save to my foods</T>
         <Switch value={saveFood} onValueChange={setSaveFood} trackColor={{ true: c.green, false: c.lineStrong }} thumbColor={c.surface} />
@@ -175,8 +185,11 @@ function MealForm({ meal, day, foods, onFoodsChange, onDone }: MealFormProps) {
 }
 
 export default function FoodDay() {
+  const c = useTheme()
   const [day, setDay] = useState(today())
   const [editing, setEditing] = useState<Meal | 'new' | null>(null)
+  const [startFood, setStartFood] = useState<SavedFood | undefined>()
+  const [libraryOpen, setLibraryOpen] = useState(false)
   const targets = useTargets(day, day)
   const foods = useAsync(() => api.get<SavedFood[]>('/api/foods'), [])
   const { data, reload, loading, error } = useAsync(async () => {
@@ -197,8 +210,15 @@ export default function FoodDay() {
 
   const done = () => {
     setEditing(null)
+    setStartFood(undefined)
     void reload()
   }
+
+  const forget = (food: SavedFood) =>
+    confirmForget(food, async () => {
+      await api.delete(`/api/foods/${food.id}`).catch(() => {})
+      void foods.reload()
+    })
 
   const totals = data?.totals
   const dayTargets = targets.data?.targetsOn(day) ?? null
@@ -213,15 +233,7 @@ export default function FoodDay() {
 
       {dayTargets ? (
         <Card>
-          <TargetMeter targets={dayTargets} calories={totals?.calories ?? 0} proteinG={totals?.proteinG ?? 0} />
-          <Row gap={20}>
-            <T v="muted">
-              <T v="num">{formatNumber(totals?.carbsG ?? 0, 0)}</T> g carbs
-            </T>
-            <T v="muted">
-              <T v="num">{formatNumber(totals?.fatG ?? 0, 0)}</T> g fat
-            </T>
-          </Row>
+          <TargetMeter targets={dayTargets} eaten={totals ?? nothingEaten} />
         </Card>
       ) : (
         targets.data && (
@@ -234,7 +246,24 @@ export default function FoodDay() {
       )}
 
       <ErrorBox error={error} />
-      {editing === 'new' ? <MealForm day={day} foods={foods.data ?? []} onFoodsChange={() => void foods.reload()} onDone={done} /> : <Button title="Add food" icon="add" large onPress={() => setEditing('new')} />}
+      {editing === 'new' ? (
+        <MealForm key={startFood?.id ?? 'new'} food={startFood} day={day} foods={foods.data ?? []} onFoodsChange={() => void foods.reload()} onDone={done} />
+      ) : (
+        <Row gap={8}>
+          <Button title="Add food" icon="add" large style={{ flex: 1 }} onPress={() => setEditing('new')} />
+          <Button title="My foods" icon="book-outline" large variant="secondary" onPress={() => setLibraryOpen(true)} />
+        </Row>
+      )}
+      <FoodLibrary
+        visible={libraryOpen}
+        foods={foods.data ?? []}
+        onClose={() => setLibraryOpen(false)}
+        onPick={(f) => {
+          setStartFood(f)
+          setEditing('new')
+        }}
+        onForget={forget}
+      />
 
       {!loading && data?.meals.length === 0 && editing !== 'new' && <Empty>{`Nothing logged for ${day === today() ? 'today' : formatDate(day)}.`}</Empty>}
 
@@ -243,8 +272,11 @@ export default function FoodDay() {
         if (meals.length === 0) return null
         return (
           <View key={type} style={{ gap: 8, marginTop: 8 }}>
-            <Row style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <T v="h3">{type}</T>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Row gap={8}>
+                <Badge name={mealIcons[type]} color={c.green} size={28} />
+                <T v="h3">{type}</T>
+              </Row>
               <T v="muted">{meals.reduce((n, m) => n + m.calories, 0)} kcal</T>
             </Row>
             {meals.map((meal) =>
@@ -256,10 +288,11 @@ export default function FoodDay() {
                     <T v="strong" numberOfLines={1} style={{ flex: 1 }}>
                       {meal.name}
                     </T>
-                    <T v="muted">
-                      {meal.calories} kcal{meal.proteinG != null ? `, ${formatNumber(meal.proteinG)} g protein` : ''}
+                    <T v="num" color={c.kcal}>
+                      {meal.calories} kcal
                     </T>
                   </Row>
+                  <FoodPreview food={meal} />
                 </EntryCard>
               ),
             )}

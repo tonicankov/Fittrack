@@ -42,7 +42,7 @@ export default function LoginScreen() {
       </Card>
       <T v="muted">
         Got an invite code?{' '}
-        <Link href="/register" style={{ color: c.blue }}>
+        <Link href="/register" style={{ color: c.primaryInk, fontFamily: 'Barlow_600SemiBold' }}>
           Create your account
         </Link>
       </T>

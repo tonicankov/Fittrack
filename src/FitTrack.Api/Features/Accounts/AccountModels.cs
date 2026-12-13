@@ -20,15 +20,16 @@ public sealed record MeDto(
     int? BirthYear,
     decimal? HeightCm,
     ActivityLevel? ActivityLevel,
+    DietStyle? DietStyle,
     string? AvatarUrl)
 {
     public static MeDto From(User user) => new(
         user.Id, user.Email, user.DisplayName, user.TimeZone, user.DefaultVisibility, user.CreatedAt,
-        user.Sex, user.BirthYear, user.HeightCm, user.ActivityLevel, AvatarUrls.For(user.Id, user.AvatarUpdatedAt));
+        user.Sex, user.BirthYear, user.HeightCm, user.ActivityLevel, user.DietStyle, AvatarUrls.For(user.Id, user.AvatarUpdatedAt));
 }
 
 /// <summary>
-/// Time zone and default visibility are kept when left out. The body data
+/// Time zone, default visibility and diet style are kept when left out. The body data
 /// (sex, birth year, height, activity level) is replaced as sent, so null clears it.
 /// </summary>
 public sealed record UpdateProfileRequest(
@@ -38,4 +39,5 @@ public sealed record UpdateProfileRequest(
     Sex? Sex,
     int? BirthYear,
     decimal? HeightCm,
-    ActivityLevel? ActivityLevel);
+    ActivityLevel? ActivityLevel,
+    DietStyle? DietStyle = null);

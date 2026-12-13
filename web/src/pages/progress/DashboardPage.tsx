@@ -5,7 +5,8 @@ import { api, query } from '../../api/client'
 import type { DailyTotals, Goal, WeekVolume, WeightTrend, WorkoutsPerWeek } from '../../api/types'
 import ChartCard from '../../components/ChartCard'
 import { ErrorAlert, Field, fieldError } from '../../components/Form'
-import TargetMeter from '../../components/TargetMeter'
+import { CarbsIcon, FatIcon, FlameIcon, ProteinIcon, ScaleIcon } from '../../components/Icons'
+import TargetMeter, { nothingEaten } from '../../components/TargetMeter'
 import { addDays, formatDate, formatNumber, parseDate, parseNumber, today } from '../../lib/format'
 import type { Targets } from '../../lib/nutrition'
 import { useAsync } from '../../lib/useAsync'
@@ -143,18 +144,37 @@ function TodayCard() {
   const totals = eaten.data?.[0]
 
   return (
-    <section className="today card" data-kind="meal">
+    <section className="today card">
+      <div className="hero">
+        <span className="today-label">
+          <FlameIcon size={18} /> Today’s target
+        </span>
+        <span className="today-number">
+          {t ? formatNumber(t.calories, 0) : '–'}
+          <small>kcal</small>
+        </span>
+        {t && (
+          <div className="hero-macros">
+            <span>
+              <ProteinIcon size={16} /> <strong>{t.proteinG}</strong> g protein
+            </span>
+            <span>
+              <CarbsIcon size={16} /> <strong>{t.carbsG}</strong> g carbs
+            </span>
+            <span>
+              <FatIcon size={16} /> <strong>{t.fatG}</strong> g fat
+            </span>
+          </div>
+        )}
+      </div>
       <div className="today-head">
-        <div>
-          <span className="today-label">Today’s target</span>
-          <span className="today-number">
-            {t ? formatNumber(t.calories, 0) : '–'}
-            <small>kcal</small>
-          </span>
-          {t && <span className="today-sub">and {t.proteinG} g protein</span>}
-        </div>
         <div className="goal-box" data-kind="body">
-          <span className="today-label">{t ? directionText[t.direction] : 'Weight'}</span>
+          <span className="today-label title-row">
+            <span className="badge-icon badge-icon-small">
+              <ScaleIcon size={17} />
+            </span>
+            {t ? directionText[t.direction] : 'Weight'}
+          </span>
           <span className="goal-line">
             <strong>{current ? formatNumber(current.weightKg) : '–'}</strong>
             {goal && (
@@ -186,16 +206,16 @@ function TodayCard() {
 
       {data.missing.length > 0 ? (
         <p className="hint-card">
-          Add your {data.missing.join(', ')} in <Link to="/settings">Me</Link> to get your calorie and protein targets.
+          Add your {data.missing.join(', ')} in <Link to="/settings">Me</Link> to get your calorie and macro targets.
         </p>
       ) : !current ? (
         <p className="hint-card">
-          <Link to="/log/body">Log your weight</Link> to get your calorie and protein targets.
+          <Link to="/log/body">Log your weight</Link> to get your calorie and macro targets.
         </p>
       ) : (
         t && (
           <>
-            <TargetMeter targets={t} calories={totals?.calories ?? 0} proteinG={totals?.proteinG ?? 0} />
+            <TargetMeter targets={t} eaten={totals ?? nothingEaten} />
             <Breakdown targets={t} />
           </>
         )

@@ -8,7 +8,7 @@ import * as SystemUI from 'expo-system-ui'
 import { useEffect } from 'react'
 import { AuthProvider, useAuth } from '../lib/auth'
 import { FeedHubProvider } from '../lib/hub'
-import { useTheme } from '../lib/theme'
+import { ThemeProvider, useTheme } from '../lib/theme'
 
 void SplashScreen.preventAutoHideAsync()
 
@@ -53,8 +53,10 @@ function Gate() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <Gate />
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <Gate />
+      </AuthProvider>
+    </ThemeProvider>
   )
 }

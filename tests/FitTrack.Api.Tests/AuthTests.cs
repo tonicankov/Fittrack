@@ -127,12 +127,18 @@ public class AuthTests(ApiFactory factory)
             birthYear = 1999,
             heightCm = 182.5m,
             activityLevel = "Light",
+            dietStyle = "HighProtein",
         })).ReadAsync<MeDto>();
 
         Assert.Equal(Sex.Male, updated.Sex);
         Assert.Equal(1999, updated.BirthYear);
         Assert.Equal(182.5m, updated.HeightCm);
         Assert.Equal(ActivityLevel.Light, updated.ActivityLevel);
+        Assert.Equal(DietStyle.HighProtein, updated.DietStyle);
+
+        // Older apps do not send the diet style; it stays as chosen
+        var again = await (await member.Client.PutAsJsonAsync("/api/me", new { displayName = "Toni" })).ReadAsync<MeDto>();
+        Assert.Equal(DietStyle.HighProtein, again.DietStyle);
         Assert.Equal("Europe/Amsterdam", updated.TimeZone); // left out, so unchanged
         Assert.Equal(Visibility.Friends, updated.DefaultVisibility);
     }
