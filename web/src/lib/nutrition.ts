@@ -151,13 +151,16 @@ export function targetsFor({ profile, weightKg, date, goal, steps, workouts }: T
   }
 }
 
-/** The allowed calorie range around the target: more room above when gaining, below when losing. */
+/**
+ * The calorie range that counts as on track. Gaining: anything from 10% under the target up,
+ * since eating more never hurts a bulk. Losing: anything up to 10% over, however far under.
+ */
 export function calorieBand(target: number, direction: Direction): [number, number] {
   switch (direction) {
     case 'gain':
-      return [target * 0.9, target * 1.2]
+      return [target * 0.9, Infinity]
     case 'lose':
-      return [target * 0.8, target * 1.1]
+      return [0, target * 1.1]
     default:
       return [target * 0.9, target * 1.1]
   }

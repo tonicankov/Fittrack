@@ -17,7 +17,7 @@ A training, food and body-weight tracker for a small group of friends, with a we
 
 **Food logging is quick.** Foods you eat often are saved, and typing a few letters fills in their calories and macros.
 
-**The feed shows what friends do.** When a friend finishes a workout, it appears in your feed straight away, and you can open it to see every set. Two calendars show the days you trained and the days your diet was on track: at least 85% of the protein target, with calories within a range that leaves more room upwards when you are gaining and downwards when you are losing.
+**The feed shows what friends do.** When a friend finishes a workout, it appears in your feed straight away, and you can open it to see every set. Two calendars show the days you trained and the days your diet was on track: at least 85% of the protein target, and calories that don't miss in the wrong direction. When gaining, anything from 10% under the target upwards counts; when losing, anything up to 10% over it.
 
 <p>
   <img src="docs/screenshots/light-diet.jpg" width="32%" alt="Diet calendar with on-track and off-track days">

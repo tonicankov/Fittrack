@@ -94,14 +94,17 @@ describe('targetsFor', () => {
 describe('onTrack', () => {
   const target = { calories: 2000, proteinG: 150 }
 
-  it('gives more room above the target when gaining', () => {
-    expect(calorieBand(2000, 'gain')).toEqual([1800, 2400])
-    expect(onTrack({ calories: 2350, proteinG: 130 }, { ...target, direction: 'gain' })).toBe(true)
+  it('counts any amount over the target when gaining', () => {
+    expect(calorieBand(2000, 'gain')).toEqual([1800, Infinity])
+    expect(onTrack({ calories: 3500, proteinG: 130 }, { ...target, direction: 'gain' })).toBe(true)
+    expect(onTrack({ calories: 1750, proteinG: 130 }, { ...target, direction: 'gain' })).toBe(false)
     expect(onTrack({ calories: 2350, proteinG: 130 }, { ...target, direction: 'lose' })).toBe(false)
   })
 
-  it('gives more room below the target when losing', () => {
-    expect(onTrack({ calories: 1650, proteinG: 140 }, { ...target, direction: 'lose' })).toBe(true)
+  it('counts any amount under the target when losing', () => {
+    expect(calorieBand(2000, 'lose')).toEqual([0, 2200])
+    expect(onTrack({ calories: 1200, proteinG: 140 }, { ...target, direction: 'lose' })).toBe(true)
+    expect(onTrack({ calories: 2250, proteinG: 140 }, { ...target, direction: 'lose' })).toBe(false)
     expect(onTrack({ calories: 1650, proteinG: 140 }, { ...target, direction: 'gain' })).toBe(false)
   })
 
