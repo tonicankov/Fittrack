@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from 'react-router-dom'
+import { BarbellIcon, ScaleIcon, UtensilsIcon } from '../../components/Icons'
 import { SubNav } from '../../components/Layout'
 
 export default function LogPage() {
@@ -11,9 +12,9 @@ export default function LogPage() {
           <h1>Log</h1>
           <SubNav
             links={[
-              { to: '/log/workouts', label: 'Workouts' },
-              { to: '/log/meals', label: 'Food' },
-              { to: '/log/body', label: 'Body' },
+              { to: '/log/workouts', label: 'Workouts', icon: <BarbellIcon size={18} /> },
+              { to: '/log/meals', label: 'Food', icon: <UtensilsIcon size={18} /> },
+              { to: '/log/body', label: 'Body', icon: <ScaleIcon size={18} /> },
             ]}
           />
         </>

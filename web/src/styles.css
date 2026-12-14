@@ -1,7 +1,8 @@
 /*
  * FitTrack visual language
- * Each kind of entry takes the colour of an Olympic bumper plate:
- * workouts blue (20 kg), food green (10 kg), body yellow (15 kg), goals red (25 kg).
+ * Each kind of entry keeps the colour of an Olympic bumper plate:
+ * workouts blue, food green, body amber, goals red. Each macro has its own colour too:
+ * calories orange, protein violet, carbs sky blue, fat yellow.
  * Numbers are set large in Barlow Condensed, like the figures on a plate or a gym clock.
  * Light by day, dark at night: the theme follows the phone.
  */
@@ -9,38 +10,53 @@
 :root {
   color-scheme: light dark;
 
-  --ink: #161b24;
-  --ink-soft: #566174;
-  --paper: #eef1f4;
+  --ink: #0f1729;
+  --ink-soft: #55627a;
+  --paper: #f2f4f9;
   --surface: #ffffff;
-  --surface-2: #f5f7f9;
-  --line: #dde2e8;
-  --line-strong: #bcc5cf;
+  --surface-2: #eef1f7;
+  --line: #e1e6ef;
+  --line-strong: #c3cbd9;
 
-  --plate-blue: #2459d6;
-  --plate-green: #1c8d50;
-  --plate-yellow: #e2a612;
-  --plate-red: #d6392a;
+  /* Buttons, links, the active tab */
+  --primary: #ff5b14;
+  --on-primary: #0f1729;
+  --primary-ink: #c2410c;
+  --hero: linear-gradient(135deg, #ff7a18 0%, #ff3d3d 55%, #e0237a 100%);
+  --on-hero: #ffffff;
+
+  --plate-blue: #2563eb;
+  --plate-green: #16a34a;
+  --plate-yellow: #f59e0b;
+  --plate-red: #e11d48;
+
+  --kcal: #f97316;
+  --protein: #7c3aed;
+  --carbs: #0284c7;
+  --fat: #eab308;
 
   --on-plate: #ffffff;
-  --danger: #b4231a;
-  --danger-soft: #fdeceb;
-  --focus: #2459d6;
+  --danger: #be123c;
+  --danger-soft: #ffe4e9;
+  --focus: #2563eb;
+
+  --shadow-card: 0 1px 2px rgb(15 23 41 / 0.04), 0 4px 14px rgb(15 23 41 / 0.06);
+  --shadow-pop: 0 6px 20px rgb(255 91 20 / 0.35);
 
   --muscle-frame: #c9d0d8;
   --muscle-idle: #dfe4ea;
   --muscle-primary: var(--plate-red);
-  --muscle-secondary: #f0a79f;
+  --muscle-secondary: #f5a3b5;
 
-  --chart-grid: #e4e8ed;
-  --chart-axis: #566174;
-  --chart-target: #161b24;
+  --chart-grid: #e4e8ef;
+  --chart-axis: #55627a;
+  --chart-target: #0f1729;
 
   --font-body: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
 
-  --radius-card: 16px;
-  --radius-control: 10px;
+  --radius-card: 18px;
+  --radius-control: 12px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -54,31 +70,44 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ink: #eceff3;
-    --ink-soft: #9ba5b3;
-    --paper: #11151b;
-    --surface: #1a2028;
-    --surface-2: #222a34;
-    --line: #2b3440;
-    --line-strong: #3d4856;
+    --ink: #f1f4fa;
+    --ink-soft: #9aa6bc;
+    --paper: #0b0f17;
+    --surface: #151b26;
+    --surface-2: #1d2534;
+    --line: #263045;
+    --line-strong: #3a4660;
 
-    --plate-blue: #6b95ff;
-    --plate-green: #3dc47c;
-    --plate-yellow: #f2c14e;
-    --plate-red: #ff6c5c;
+    --primary: #ff7a3d;
+    --on-primary: #1a0e05;
+    --primary-ink: #ff9a66;
+    --hero: linear-gradient(135deg, #ff6a1a 0%, #f2334f 55%, #c81e74 100%);
 
-    --on-plate: #10141a;
-    --danger: #ff7b6e;
-    --danger-soft: #3a1d1b;
-    --focus: #6b95ff;
+    --plate-blue: #5b8cff;
+    --plate-green: #34d399;
+    --plate-yellow: #fbbf24;
+    --plate-red: #fb7185;
+
+    --kcal: #ff8a4c;
+    --protein: #a78bfa;
+    --carbs: #38bdf8;
+    --fat: #facc15;
+
+    --on-plate: #0b0f17;
+    --danger: #fb7185;
+    --danger-soft: #3b1420;
+    --focus: #5b8cff;
+
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-pop: 0 6px 22px rgb(255 122 61 / 0.3);
 
     --muscle-frame: #3a4452;
     --muscle-idle: #2c3541;
-    --muscle-secondary: #8a463f;
+    --muscle-secondary: #8a3a4f;
 
-    --chart-grid: #2b3440;
-    --chart-axis: #9ba5b3;
-    --chart-target: #eceff3;
+    --chart-grid: #263045;
+    --chart-axis: #9aa6bc;
+    --chart-target: #f1f4fa;
   }
 }
 
@@ -116,6 +145,18 @@ h1 {
   font-weight: 700;
 }
 
+/* A short stripe of the hero colours under each page title */
+.page > h1::after,
+.page-header h1::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 5px;
+  margin-top: 6px;
+  border-radius: 3px;
+  background: var(--hero);
+}
+
 h2 {
   font-size: 1.45rem;
 }
@@ -129,7 +170,8 @@ p {
 }
 
 a {
-  color: var(--plate-blue);
+  color: var(--primary-ink);
+  font-weight: 600;
 }
 
 :focus-visible {
@@ -185,12 +227,12 @@ a {
 
 /* A bumper plate seen from the side: coloured ring, steel hub */
 .brand-mark {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  border: 6px solid var(--plate-blue);
-  background: var(--line-strong);
-  box-shadow: inset 0 0 0 3px var(--surface);
+  background:
+    radial-gradient(circle, var(--line-strong) 0 4px, var(--surface) 4px 7px, transparent 7px),
+    var(--hero);
 }
 
 .tabbar {
@@ -218,16 +260,24 @@ a {
   text-decoration: none;
 }
 
+.tabbar a svg {
+  padding: 3px 14px;
+  box-sizing: content-box;
+  border-radius: 999px;
+  transition: background-color 200ms ease-out;
+}
+
 .tabbar a.active {
-  color: var(--ink);
+  color: var(--primary-ink);
 }
 
 .tabbar a.active svg {
-  color: var(--plate-blue);
+  color: var(--primary-ink);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
 }
 
 .tabbar a.active .avatar {
-  box-shadow: 0 0 0 2px var(--plate-blue);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary);
 }
 
 @media (min-width: 760px) {
@@ -260,10 +310,15 @@ a {
     border-radius: 999px;
   }
 
+  .nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
   .nav a.active {
-    color: var(--ink);
-    background: var(--surface-2);
-    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--on-primary);
+    background: var(--primary);
   }
 
   .topbar-me {
@@ -330,10 +385,17 @@ a {
   white-space: nowrap;
 }
 
+.subnav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
 .subnav a.active {
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), inset 0 0 0 1px var(--line);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-pop);
 }
 
 /* ---------- Kinds: the bumper plate colours ---------- */
@@ -370,6 +432,7 @@ a {
   width: 100%;
   background: var(--surface);
   border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
   border-radius: 14px;
   padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + 4px);
   color: inherit;
@@ -519,6 +582,7 @@ a {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
   padding: var(--space-4);
 }
 
@@ -647,8 +711,9 @@ legend {
 }
 
 .choice:has(input:checked) {
-  border-color: var(--plate-blue);
-  box-shadow: inset 0 0 0 1px var(--plate-blue);
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
 
 .choice input {
@@ -656,7 +721,7 @@ legend {
   min-height: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--plate-blue);
+  accent-color: var(--primary);
   flex: none;
 }
 
@@ -697,7 +762,7 @@ legend {
 
 .segmented button[aria-pressed='true'] {
   background: var(--surface);
-  color: var(--ink);
+  color: var(--primary-ink);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), inset 0 0 0 1px var(--line);
 }
 
@@ -736,9 +801,10 @@ legend {
   min-height: 46px;
   padding: 0 var(--space-4);
   border-radius: var(--radius-control);
-  border: 1px solid var(--plate-blue);
-  background: var(--plate-blue);
-  color: var(--on-plate);
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-pop);
   font: inherit;
   font-weight: 700;
   text-decoration: none;
@@ -746,8 +812,16 @@ legend {
   white-space: nowrap;
 }
 
+.btn {
+  transition: transform 120ms ease-out, filter 150ms ease-out;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
 .btn:active {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.99);
 }
 
 .btn:disabled {
@@ -759,12 +833,14 @@ legend {
   background: var(--surface);
   color: var(--ink);
   border-color: var(--line-strong);
+  box-shadow: none;
 }
 
 .btn-danger {
   background: transparent;
   color: var(--danger);
   border-color: transparent;
+  box-shadow: none;
 }
 
 .btn-danger:hover {
@@ -796,7 +872,7 @@ legend {
 .btn-link {
   background: none;
   border: 0;
-  color: var(--plate-blue);
+  color: var(--primary-ink);
   padding: 0;
   font: inherit;
   font-weight: 600;
@@ -857,6 +933,9 @@ legend {
 }
 
 .empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
   border: 2px dashed var(--line-strong);
   border-radius: var(--radius-card);
   padding: var(--space-5) var(--space-4);
@@ -889,8 +968,8 @@ legend {
   place-items: center;
   border-radius: 50%;
   overflow: hidden;
-  background: var(--plate-blue);
-  color: var(--on-plate);
+  background: var(--hero);
+  color: var(--on-hero);
   font-family: var(--font-display);
   font-weight: 700;
   line-height: 1;
@@ -930,7 +1009,7 @@ legend {
 }
 
 .avatar-button .avatar {
-  box-shadow: 0 0 0 4px var(--surface), 0 0 0 7px var(--plate-blue);
+  box-shadow: 0 0 0 4px var(--paper), 0 0 0 7px var(--primary);
 }
 
 .avatar-badge {
@@ -1146,6 +1225,7 @@ legend {
 }
 
 .goal-box {
+  flex: 1;
   padding: var(--space-3) var(--space-4);
   border-radius: 12px;
   background: var(--surface-2);
@@ -1172,7 +1252,8 @@ legend {
 .meter-head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .meters-pair {
@@ -1189,6 +1270,10 @@ legend {
 
 .meters-pair .meter-value {
   font-size: 0.85rem;
+}
+
+.meters-pair .meter-label {
+  font-size: 0.95rem;
 }
 
 .meter-label {
@@ -1227,7 +1312,7 @@ legend {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: 7px;
-  background: var(--kind);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--kind) 70%, var(--surface)), var(--kind));
   transition: width 400ms ease-out;
 }
 
@@ -1338,8 +1423,9 @@ legend {
   padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-4);
   border-radius: var(--radius-card);
-  background: var(--plate-blue);
-  color: var(--on-plate);
+  background: var(--hero);
+  color: var(--on-hero);
+  box-shadow: var(--shadow-pop);
   text-decoration: none;
 }
 
@@ -1546,7 +1632,7 @@ legend {
 
 .set-row input:focus {
   background: var(--surface);
-  border-color: var(--plate-blue);
+  border-color: var(--primary);
 }
 
 .set-number {
@@ -2118,3 +2204,170 @@ legend {
   margin: 0;
   accent-color: var(--plate-green);
 }
+
+/* ---------- Icon badges, macro colours and chips ---------- */
+
+/* A small rounded square in a kind or macro colour holding a line icon */
+.badge-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  color: var(--kind, var(--primary-ink));
+  background: color-mix(in srgb, var(--kind, var(--primary)) 16%, var(--surface));
+}
+
+.badge-icon-small {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+
+.badge-icon-solid {
+  color: var(--on-plate);
+  background: var(--kind, var(--primary));
+}
+
+[data-macro='kcal'] {
+  --kind: var(--kcal);
+}
+
+[data-macro='protein'] {
+  --kind: var(--protein);
+}
+
+[data-macro='carbs'] {
+  --kind: var(--carbs);
+}
+
+[data-macro='fat'] {
+  --kind: var(--fat);
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.title-row h2,
+.title-row h3 {
+  margin: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px 2px 7px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--kind, var(--ink-soft)) 14%, var(--surface));
+  white-space: nowrap;
+}
+
+.chip::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--kind, var(--ink-soft));
+}
+
+/* Calories from protein, carbs and fat as one striped bar */
+.macro-split {
+  display: flex;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--surface-2);
+  gap: 2px;
+}
+
+.macro-split span {
+  background: var(--kind);
+}
+
+/* ---------- Today: the hero ---------- */
+
+.hero {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  position: relative;
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
+  padding: var(--space-4) var(--space-4) var(--space-5);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--hero);
+  color: var(--on-hero);
+  overflow: hidden;
+}
+
+/* Plate rings in the corner */
+.hero::after {
+  content: '';
+  position: absolute;
+  right: -60px;
+  top: -60px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  border: 22px solid rgb(255 255 255 / 0.13);
+  box-shadow: 0 0 0 26px rgb(255 255 255 / 0.07);
+  pointer-events: none;
+}
+
+.hero .today-label,
+.hero .today-sub,
+.hero .today-number,
+.hero .today-number small {
+  color: var(--on-hero);
+}
+
+.hero .today-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0.92;
+}
+
+.hero-macros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.hero-macros span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px 3px 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.2);
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+
+.hero-macros strong {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .tabbar a svg {
+    transition: none;
+  }
+}
+

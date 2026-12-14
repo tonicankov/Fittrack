@@ -1,10 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError, api, getAccessToken, request } from '../../api/client'
-import type { ActivityLevel, Me, Sex } from '../../api/types'
+import type { ActivityLevel, DietStyle, Me, Sex } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import Avatar from '../../components/Avatar'
 import { ErrorAlert, Field, fieldError } from '../../components/Form'
-import { CameraIcon } from '../../components/Icons'
+import { CameraIcon, CarbsIcon, FatIcon, LogOutIcon, ProteinIcon } from '../../components/Icons'
 import { parseNumber } from '../../lib/format'
 import { activityLevels, dietStyles } from '../../lib/nutrition'
 
@@ -34,6 +34,9 @@ async function uploadAvatar(file: File): Promise<Me> {
   if (!response.ok) throw new ApiError(response.status, 'The picture did not upload. Try another one.')
   return (await response.json()) as Me
 }
+
+const dietIcons: Record<DietStyle, typeof ProteinIcon> = { Balanced: CarbsIcon, HighProtein: ProteinIcon, LowFat: FatIcon }
+const dietMacro: Record<DietStyle, string> = { Balanced: 'carbs', HighProtein: 'protein', LowFat: 'fat' }
 
 function AvatarPicker() {
   const { user, updateUser } = useAuth()
@@ -136,7 +139,7 @@ export default function SettingsPage() {
       <div className="page-header">
         <h1>Me</h1>
         <button className="btn btn-secondary btn-small" onClick={logout}>
-          Log out
+          <LogOutIcon size={16} /> Log out
         </button>
       </div>
 
@@ -197,17 +200,23 @@ export default function SettingsPage() {
 
         <fieldset className="choice-list">
           <legend>Diet</legend>
-          {dietStyles.map((d) => (
-            <label key={d.value} className="choice">
-              <input type="radio" name="diet" checked={form.dietStyle === d.value} onChange={() => setForm({ ...form, dietStyle: d.value })} />
-              <span>
-                <strong>{d.label}</strong>
-                <span className="muted">
-                  {d.hint}: {d.proteinPerKg} g protein per kg, {Math.round(d.fatShare * 100)}% of calories from fat
+          {dietStyles.map((d) => {
+            const DietIcon = dietIcons[d.value]
+            return (
+              <label key={d.value} className="choice" data-macro={dietMacro[d.value]}>
+                <input type="radio" name="diet" checked={form.dietStyle === d.value} onChange={() => setForm({ ...form, dietStyle: d.value })} />
+                <span className="badge-icon badge-icon-small">
+                  <DietIcon size={17} />
                 </span>
-              </span>
-            </label>
-          ))}
+                <span>
+                  <strong>{d.label}</strong>
+                  <span className="muted">
+                    {d.hint}: {d.proteinPerKg} g protein per kg, {Math.round(d.fatShare * 100)}% of calories from fat
+                  </span>
+                </span>
+              </label>
+            )
+          })}
         </fieldset>
 
         <div>

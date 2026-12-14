@@ -1,5 +1,7 @@
+import type { ComponentType } from 'react'
 import { formatNumber } from '../lib/format'
 import { calorieBand, dietStyles, type Targets } from '../lib/nutrition'
+import { CarbsIcon, FatIcon, FlameIcon, ProteinIcon } from './Icons'
 
 export interface Eaten {
   calories: number
@@ -9,6 +11,13 @@ export interface Eaten {
 }
 
 type Macro = 'kcal' | 'protein' | 'carbs' | 'fat'
+
+const icons: Record<Macro, ComponentType<{ size?: number }>> = {
+  kcal: FlameIcon,
+  protein: ProteinIcon,
+  carbs: CarbsIcon,
+  fat: FatIcon,
+}
 
 interface BarProps {
   macro: Macro
@@ -24,10 +33,16 @@ function Bar({ macro, label, value, target, unit, band }: BarProps) {
   const pct = (v: number) => `${Math.min(100, (v / max) * 100)}%`
   const left = target - value
   const over = band ? value > band[1] : false
+  const Icon = icons[macro]
   return (
     <div className="meter" data-macro={macro}>
       <div className="meter-head">
-        <span className="meter-label">{label}</span>
+        <span className="title-row">
+          <span className="badge-icon badge-icon-small">
+            <Icon size={17} />
+          </span>
+          <span className="meter-label">{label}</span>
+        </span>
         <span className="meter-value">
           <strong>{formatNumber(value, 0)}</strong> / {formatNumber(target, 0)} {unit}
         </span>
@@ -53,7 +68,7 @@ function Bar({ macro, label, value, target, unit, band }: BarProps) {
 export default function TargetMeter({ targets, eaten }: { targets: Targets; eaten: Eaten }) {
   const diet = dietStyles.find((d) => d.value === targets.diet)
   return (
-    <div className="meters" data-kind="meal">
+    <div className="meters">
       <Bar macro="kcal" label="Calories" value={eaten.calories} target={targets.calories} unit="kcal" band={calorieBand(targets.calories, targets.direction)} />
       <Bar macro="protein" label="Protein" value={eaten.proteinG} target={targets.proteinG} unit="g" />
       <div className="meters-pair">
