@@ -3,7 +3,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { Share, View } from 'react-native'
 import Avatar from '../../components/Avatar'
-import { Button, Card, Empty, EntryCard, ErrorBox, Field, Input, Notice, Row, Screen, T } from '../../components/ui'
+import { Button, Card, Empty, EntryCard, ErrorBox, Field, Input, Notice, PageTitle, Row, Screen, T } from '../../components/ui'
 import { api, fieldError } from '../../lib/api'
 import { API_BASE } from '../../lib/config'
 import { useHubEvent } from '../../lib/hub'
@@ -105,7 +105,7 @@ export default function FriendsScreen() {
 
   return (
     <Screen onRefresh={() => void Promise.all([friends.reload(), requests.reload()])}>
-      <T v="title">Friends</T>
+      <PageTitle>Friends</PageTitle>
       <ErrorBox error={error} />
 
       {incoming.length > 0 && (

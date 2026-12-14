@@ -5,7 +5,7 @@ import { api, query } from '../../lib/api'
 import { loadDraft, startFromTemplate, type Draft } from '../../lib/draft'
 import { exerciseSummary, formatDate, formatDuration, formatLength, formatNumber, toDateString, type ExerciseDto, type Page, type Workout, type WorkoutTemplate } from '../../lib/shared'
 import { useTheme } from '../../lib/theme'
-import { Button, Card, Empty, EntryCard, ErrorBox, Field, Icon, IconButton, Input, Row, T } from '../ui'
+import { Button, Card, Empty, EntryCard, ErrorBox, Field, Hero, Icon, IconButton, Input, Row, T } from '../ui'
 
 export const workoutDate = (w: Workout) => formatDate(toDateString(new Date(w.performedAt)))
 
@@ -191,20 +191,19 @@ export default function WorkoutList() {
   return (
     <View style={{ gap: 10 }}>
       {draft ? (
-        <Pressable
-          onPress={() => router.push('/workout/new')}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: c.blue }}
-        >
-          <Icon name="timer-outline" color={c.onPlate} />
-          <T color={c.onPlate} style={{ flex: 1 }}>
-            <T v="strong" color={c.onPlate}>
-              {draft.name}
-            </T>{' '}
-            is still running
-          </T>
-          <T v="strong" color={c.onPlate}>
-            Resume
-          </T>
+        <Pressable onPress={() => router.push('/workout/new')} accessibilityRole="button">
+          <Hero style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
+            <Icon name="timer-outline" color={c.onHero} />
+            <T color={c.onHero} style={{ flex: 1 }}>
+              <T v="strong" color={c.onHero}>
+                {draft.name}
+              </T>{' '}
+              is still running
+            </T>
+            <T v="strong" color={c.onHero}>
+              Resume
+            </T>
+          </Hero>
         </Pressable>
       ) : (
         <Button title="Start a workout" icon="add" large onPress={() => router.push('/workout/new')} />

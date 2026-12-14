@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { View } from 'react-native'
 import Avatar from '../../components/Avatar'
 import Calendar, { monthEnd, monthStart, type DayMark } from '../../components/Calendar'
-import { Button, Card, EntryCard, Empty, ErrorBox, Icon, Notice, Row, Screen, Segmented, T } from '../../components/ui'
+import { Button, Card, Empty, EntryCard, ErrorBox, Icon, Notice, PageTitle, Row, Screen, Segmented, T } from '../../components/ui'
 import { api, query } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { useHubEvent, useHubRefreshes } from '../../lib/hub'
@@ -124,7 +124,7 @@ export default function FeedScreen() {
   return (
     <Screen onRefresh={() => setPulls((n) => n + 1)} refreshing={loading && posts.length > 0}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <T v="title">Feed</T>
+        <PageTitle>Feed</PageTitle>
         <Button title="Workout" icon="add" small onPress={() => router.push('/workout/new')} />
       </Row>
 
@@ -141,8 +141,8 @@ export default function FeedScreen() {
           value={calendar}
           onChange={setCalendar}
           options={[
-            { value: 'training', label: 'Training' },
-            { value: 'diet', label: 'Diet' },
+            { value: 'training', label: 'Training', icon: 'barbell-outline' },
+            { value: 'diet', label: 'Diet', icon: 'restaurant-outline' },
           ]}
         />
         {calendar === 'training' ? (

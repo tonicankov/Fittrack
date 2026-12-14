@@ -1,8 +1,7 @@
 import { View } from 'react-native'
 import { calorieBand, dietStyles, formatNumber, type Targets } from '../lib/shared'
-import { useTheme } from '../lib/theme'
-import { Row, T } from './ui'
-
+import { macroColor, useTheme, type Macro } from '../lib/theme'
+import { Badge, Row, T, type IconName } from './ui'
 
 export interface Eaten {
   calories: number
@@ -13,9 +12,16 @@ export interface Eaten {
 
 export const nothingEaten: Eaten = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 }
 
-function Bar({ label, value, target, unit, band, compact }: { label: string; value: number; target: number; unit: string; band?: [number, number]; compact?: boolean }) {
+export const macroIcons: Record<Macro, IconName> = {
+  kcal: 'flame',
+  protein: 'barbell',
+  carbs: 'leaf',
+  fat: 'water',
+}
+
+function Bar({ macro, label, value, target, unit, band, compact }: { macro: Macro; label: string; value: number; target: number; unit: string; band?: [number, number]; compact?: boolean }) {
   const c = useTheme()
-  const color = c.green
+  const color = macroColor(c, macro)
   const max = Math.max(target * 1.25, value)
   const pct = (v: number) => Math.min(100, (v / max) * 100)
   const left = target - value
@@ -23,9 +29,12 @@ function Bar({ label, value, target, unit, band, compact }: { label: string; val
   return (
     <View style={{ gap: 6, flex: compact ? 1 : undefined }}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <T v="strong" style={compact ? { fontSize: 15 } : undefined}>
-          {label}
-        </T>
+        <Row gap={8}>
+          <Badge name={macroIcons[macro]} color={color} size={28} />
+          <T v="strong" style={compact ? { fontSize: 15 } : undefined}>
+            {label}
+          </T>
+        </Row>
         {!compact && (
           <T v="muted">
             <T v="num">{formatNumber(value, 0)}</T> / {formatNumber(target, 0)} {unit}
@@ -57,11 +66,11 @@ export default function TargetMeter({ targets, eaten }: { targets: Targets; eate
   const diet = dietStyles.find((d) => d.value === targets.diet)
   return (
     <View style={{ gap: 16 }}>
-      <Bar label="Calories" value={eaten.calories} target={targets.calories} unit="kcal" band={calorieBand(targets.calories, targets.direction)} />
-      <Bar label="Protein" value={eaten.proteinG} target={targets.proteinG} unit="g" />
+      <Bar macro="kcal" label="Calories" value={eaten.calories} target={targets.calories} unit="kcal" band={calorieBand(targets.calories, targets.direction)} />
+      <Bar macro="protein" label="Protein" value={eaten.proteinG} target={targets.proteinG} unit="g" />
       <Row gap={16} style={{ alignItems: 'flex-start' }}>
-        <Bar compact label="Carbs" value={eaten.carbsG} target={targets.carbsG} unit="g" />
-        <Bar compact label="Fat" value={eaten.fatG} target={targets.fatG} unit="g" />
+        <Bar compact macro="carbs" label="Carbs" value={eaten.carbsG} target={targets.carbsG} unit="g" />
+        <Bar compact macro="fat" label="Fat" value={eaten.fatG} target={targets.fatG} unit="g" />
       </Row>
       {diet && <T v="small">{diet.label} diet. Change it under Me.</T>}
     </View>

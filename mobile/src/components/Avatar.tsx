@@ -16,18 +16,18 @@ export default function Avatar({ name, url, size = 40, ring }: { name: string; u
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: c.blue,
+        backgroundColor: c.primary,
         alignItems: 'center',
         justifyContent: 'center',
         overflow: 'hidden',
         borderWidth: ring ? 3 : 0,
-        borderColor: c.blue,
+        borderColor: c.primary,
       }}
     >
       {show ? (
         <Image source={{ uri: src }} style={{ width: '100%', height: '100%' }} onError={() => setFailed(src)} />
       ) : (
-        <Text style={{ color: c.onPlate, fontFamily: fonts.displayBold, fontSize: size * 0.42 }}>{initials(name)}</Text>
+        <Text style={{ color: c.onPrimary, fontFamily: fonts.displayBold, fontSize: size * 0.42 }}>{initials(name)}</Text>
       )}
     </View>
   )
