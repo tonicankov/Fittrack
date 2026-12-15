@@ -15,7 +15,7 @@ A training, food and body-weight tracker for a small group of friends, with a we
 
 **Your only goal is a target weight.** From your sex, age, height and how active a normal day is, the app estimates what you burn (Mifflin-St Jeor). It then adjusts that with the steps you log and your workouts from the last seven days. The daily calorie target is a deficit to lose weight or a surplus to gain it, sized to reach the target by the date you pick, within safe limits. Protein, carbs and fat targets come with it, split by the diet you pick: balanced, high protein or low fat. The maths is in [`nutrition.ts`](web/src/lib/nutrition.ts) and is shared by the website and the app.
 
-**Food logging is quick.** Foods you eat often are saved, and typing a few letters fills in their calories and macros.
+**Food logging is quick.** Foods you eat often are saved to a searchable library, and typing a few letters fills in their calories and macros.
 
 **The feed shows what friends do.** When a friend finishes a workout, it appears in your feed straight away, and you can open it to see every set. Two calendars show the days you trained and the days your diet was on track: at least 85% of the protein target, and calories that don't miss in the wrong direction. When gaining, anything from 10% under the target upwards counts; when losing, anything up to 10% over it.
 

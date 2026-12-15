@@ -2364,6 +2364,79 @@ legend {
   font-size: 1.1rem;
 }
 
+/* ---------- Food library ---------- */
+
+.food-toolbar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.food-toolbar .btn-large {
+  margin-bottom: 0;
+}
+
+.food-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.food-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.food-item-main {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.food-item-name {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.food-item-name span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.food-item-kcal {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--kcal);
+  white-space: nowrap;
+}
+
+.food-item:hover {
+  border-color: var(--line-strong);
+}
+
+.food-more {
+  justify-self: start;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .btn,
   .tabbar a svg {
@@ -2371,3 +2444,18 @@ legend {
   }
 }
 
+.meal-entry {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+}
+
+.meal-entry-text {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.meal-entry .chips {
+  font-size: 0.85rem;
+}

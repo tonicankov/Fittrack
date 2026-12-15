@@ -2,10 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api, query } from '../../api/client'
 import type { DailyTotals, Meal, MealType, SavedFood } from '../../api/types'
+import FoodLibrary, { FoodPreview } from '../../components/FoodLibrary'
 import { Empty, ErrorAlert, Field, fieldError } from '../../components/Form'
-import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon } from '../../components/Icons'
+import { BookIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon, UtensilsIcon } from '../../components/Icons'
 import TargetMeter, { nothingEaten } from '../../components/TargetMeter'
 import { addDays, formatDate, formatNumber, noonOf, parseNumber, toDateString, today } from '../../lib/format'
+import { searchFoods } from '../../lib/foods'
 import { useAsync } from '../../lib/useAsync'
 import { useTargets } from '../../lib/useTargets'
 
@@ -22,42 +24,46 @@ function guessType(date = new Date()): MealType {
 
 const numeric = (value: string) => value.replace(/[^\d.,]/g, '')
 
-/** Saved foods that match what is typed, most recently used first; the recent ones when nothing is typed. */
-function matchingFoods(foods: SavedFood[], text: string): SavedFood[] {
-  const words = text.toLowerCase().split(/\s+/).filter(Boolean)
-  return foods.filter((f) => words.every((w) => f.name.toLowerCase().includes(w))).slice(0, 6)
-}
+/** How many saved foods show as quick picks under the name; the rest are in My foods. */
+const QUICK_PICKS = 6
+
+const grams = (g: number | null) => (g == null ? '' : String(g))
 
 interface MealFormProps {
   meal?: Meal
+  /** A saved food to start from, picked in My foods. */
+  food?: SavedFood
   day: string
   foods: SavedFood[]
   onFoodsChange: () => void
   onDone: () => void
 }
 
-function MealForm({ meal, day, foods, onFoodsChange, onDone }: MealFormProps) {
+function MealForm({ meal, food, day, foods, onFoodsChange, onDone }: MealFormProps) {
+  const start = meal ?? food
   const [form, setForm] = useState({
-    name: meal?.name ?? '',
+    name: start?.name ?? '',
     type: meal?.type ?? guessType(),
-    calories: meal ? String(meal.calories) : '',
-    proteinG: meal?.proteinG == null ? '' : String(meal.proteinG),
-    carbsG: meal?.carbsG == null ? '' : String(meal.carbsG),
-    fatG: meal?.fatG == null ? '' : String(meal.fatG),
+    calories: start ? String(start.calories) : '',
+    proteinG: grams(start?.proteinG ?? null),
+    carbsG: grams(start?.carbsG ?? null),
+    fatG: grams(start?.fatG ?? null),
   })
   const [saveFood, setSaveFood] = useState(!meal)
+  const [libraryOpen, setLibraryOpen] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [busy, setBusy] = useState(false)
-  const suggestions = meal ? [] : matchingFoods(foods, form.name)
+  const matches = meal ? [] : searchFoods(foods, form.name)
+  const suggestions = matches.slice(0, QUICK_PICKS)
 
   function pick(food: SavedFood) {
     setForm({
       ...form,
       name: food.name,
       calories: String(food.calories),
-      proteinG: food.proteinG == null ? '' : String(food.proteinG),
-      carbsG: food.carbsG == null ? '' : String(food.carbsG),
-      fatG: food.fatG == null ? '' : String(food.fatG),
+      proteinG: grams(food.proteinG),
+      carbsG: grams(food.carbsG),
+      fatG: grams(food.fatG),
     })
   }
 
@@ -136,6 +142,12 @@ function MealForm({ meal, day, foods, onFoodsChange, onDone }: MealFormProps) {
           ))}
         </div>
       )}
+      {!meal && foods.length > 0 && (
+        <button type="button" className="btn btn-secondary btn-small food-more" onClick={() => setLibraryOpen(true)}>
+          <BookIcon size={16} /> All my foods ({foods.length})
+        </button>
+      )}
+      <FoodLibrary open={libraryOpen} foods={foods} onClose={() => setLibraryOpen(false)} onPick={pick} onForget={forget} />
       <div className="segmented" role="group" aria-label="Meal">
         {mealTypes.map((t) => (
           <button key={t} type="button" aria-pressed={form.type === t} onClick={() => setForm({ ...form, type: t })}>
@@ -157,6 +169,9 @@ function MealForm({ meal, day, foods, onFoodsChange, onDone }: MealFormProps) {
           {(p) => <input {...p} inputMode="decimal" placeholder="g" value={form.fatG} onChange={set('fatG', numeric)} />}
         </Field>
       </div>
+      <FoodPreview
+        food={{ calories: parseNumber(form.calories) ?? 0, proteinG: parseNumber(form.proteinG), carbsG: parseNumber(form.carbsG), fatG: parseNumber(form.fatG) }}
+      />
       <label className="switch">
         <input type="checkbox" checked={saveFood} onChange={(e) => setSaveFood(e.target.checked)} />
         <span>Save to my foods</span>
@@ -181,6 +196,8 @@ function MealForm({ meal, day, foods, onFoodsChange, onDone }: MealFormProps) {
 export default function MealsPage() {
   const [day, setDay] = useState(today())
   const [editing, setEditing] = useState<Meal | 'new' | null>(null)
+  const [startFood, setStartFood] = useState<SavedFood | undefined>()
+  const [libraryOpen, setLibraryOpen] = useState(false)
   const targets = useTargets(day, day)
   const foods = useAsync(() => api.get<SavedFood[]>('/api/foods'), [])
   const { data, reload, loading, error } = useAsync(async () => {
@@ -193,7 +210,14 @@ export default function MealsPage() {
 
   const done = () => {
     setEditing(null)
+    setStartFood(undefined)
     void reload()
+  }
+
+  async function forget(food: SavedFood) {
+    if (!confirm(`Remove "${food.name}" from your saved foods?`)) return
+    await api.delete(`/api/foods/${food.id}`)
+    void foods.reload()
   }
 
   const totals = data?.totals
@@ -253,12 +277,27 @@ export default function MealsPage() {
 
       <ErrorAlert error={error} />
       {editing === 'new' ? (
-        <MealForm day={day} foods={foods.data ?? []} onFoodsChange={() => void foods.reload()} onDone={done} />
+        <MealForm key={startFood?.id ?? 'new'} food={startFood} day={day} foods={foods.data ?? []} onFoodsChange={() => void foods.reload()} onDone={done} />
       ) : (
-        <button className="btn btn-block btn-large" onClick={() => setEditing('new')}>
-          <PlusIcon size={20} /> Add food
-        </button>
+        <div className="food-toolbar">
+          <button className="btn btn-large" onClick={() => setEditing('new')}>
+            <PlusIcon size={20} /> Add food
+          </button>
+          <button className="btn btn-secondary btn-large" onClick={() => setLibraryOpen(true)}>
+            <BookIcon size={20} /> My foods
+          </button>
+        </div>
       )}
+      <FoodLibrary
+        open={libraryOpen}
+        foods={foods.data ?? []}
+        onClose={() => setLibraryOpen(false)}
+        onPick={(f) => {
+          setStartFood(f)
+          setEditing('new')
+        }}
+        onForget={(f) => void forget(f)}
+      />
 
       {!loading && data?.meals.length === 0 && editing !== 'new' && (
         <Empty>
@@ -283,11 +322,15 @@ export default function MealsPage() {
                   </li>
                 ) : (
                   <li key={meal.id}>
-                    <button type="button" className="entry entry-button" data-kind="meal" onClick={() => setEditing(meal)}>
-                      <span className="entry-title">{meal.name}</span>
-                      <span className="entry-meta">
-                        {meal.calories} kcal{meal.proteinG != null && `, ${formatNumber(meal.proteinG)} g protein`}
+                    <button type="button" className="entry entry-button meal-entry" data-kind="meal" onClick={() => setEditing(meal)}>
+                      <span className="badge-icon">
+                        <UtensilsIcon size={18} />
                       </span>
+                      <span className="meal-entry-text">
+                        <span className="entry-title">{meal.name}</span>
+                        <FoodPreview food={meal} />
+                      </span>
+                      <span className="food-item-kcal">{meal.calories} kcal</span>
                     </button>
                   </li>
                 ),
