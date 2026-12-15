@@ -4,9 +4,10 @@ import type { ActivityLevel, DietStyle, Me, Sex } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import Avatar from '../../components/Avatar'
 import { ErrorAlert, Field, fieldError } from '../../components/Form'
-import { CameraIcon, CarbsIcon, FatIcon, LogOutIcon, ProteinIcon } from '../../components/Icons'
+import { CameraIcon, CarbsIcon, FatIcon, LogOutIcon, PaletteIcon, ProteinIcon } from '../../components/Icons'
 import { parseNumber } from '../../lib/format'
 import { activityLevels, dietStyles } from '../../lib/nutrition'
+import { savedTheme, setTheme, type ThemeName } from '../../lib/theme'
 
 /** Crops the picture to a centred square and scales it to 320 px, so the upload is a few dozen KB. */
 async function squareJpeg(file: File, size = 320): Promise<Blob> {
@@ -37,6 +38,46 @@ async function uploadAvatar(file: File): Promise<Me> {
 
 const dietIcons: Record<DietStyle, typeof ProteinIcon> = { Balanced: CarbsIcon, HighProtein: ProteinIcon, LowFat: FatIcon }
 const dietMacro: Record<DietStyle, string> = { Balanced: 'carbs', HighProtein: 'protein', LowFat: 'fat' }
+
+const themes: { value: ThemeName; label: string }[] = [
+  { value: 'classic', label: 'Classic' },
+  { value: 'pink', label: 'Pink' },
+]
+
+/** Classic or pink colours. Saved on this device only. */
+function ThemePicker() {
+  const [theme, setChosen] = useState(savedTheme())
+  return (
+    <section className="card settings-section">
+      <div className="title-row" style={{ marginBottom: 'var(--space-3)' }}>
+        <span className="badge-icon">
+          <PaletteIcon size={20} />
+        </span>
+        <h2>Colours</h2>
+      </div>
+      <div className="theme-options" role="group" aria-label="Colours">
+        {themes.map((t) => (
+          <button
+            key={t.value}
+            type="button"
+            className="theme-option"
+            aria-pressed={theme === t.value}
+            onClick={() => {
+              setTheme(t.value)
+              setChosen(t.value)
+            }}
+          >
+            <span className="theme-swatch" data-swatch={t.value} />
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <p className="muted small" style={{ margin: 'var(--space-3) 0 0' }}>
+        Only changes this device.
+      </p>
+    </section>
+  )
+}
 
 function AvatarPicker() {
   const { user, updateUser } = useAuth()
@@ -225,6 +266,8 @@ export default function SettingsPage() {
           </button>
         </div>
       </form>
+
+      <ThemePicker />
     </main>
   )
 }

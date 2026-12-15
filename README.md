@@ -20,9 +20,10 @@ A training, food and body-weight tracker for a small group of friends, with a we
 **The feed shows what friends do.** When a friend finishes a workout, it appears in your feed straight away, and you can open it to see every set. Two calendars show the days you trained and the days your diet was on track: at least 85% of the protein target, and calories that don't miss in the wrong direction. When gaining, anything from 10% under the target upwards counts; when losing, anything up to 10% over it.
 
 <p>
-  <img src="docs/screenshots/light-diet.jpg" width="32%" alt="Diet calendar with on-track and off-track days">
-  <img src="docs/screenshots/light-food.jpg" width="32%" alt="Logging food, with saved foods to pick from">
-  <img src="docs/screenshots/dark-workouts.jpg" width="32%" alt="Workout templates and history in the dark theme">
+  <img src="docs/screenshots/light-diet.jpg" width="24%" alt="Diet calendar with on-track and off-track days">
+  <img src="docs/screenshots/light-food.jpg" width="24%" alt="Logging food, with saved foods to pick from">
+  <img src="docs/screenshots/pink-library.jpg" width="24%" alt="The saved-foods library in the pink theme">
+  <img src="docs/screenshots/dark-workouts.jpg" width="24%" alt="Workout templates and history in the dark theme">
 </p>
 
 <p>
@@ -47,7 +48,7 @@ Everything runs in Docker Compose on one small VPS. Caddy gets and renews the ce
 - **Live feed:** a SignalR hub. Each connection joins its member's own group, and a saved workout is pushed only to the groups of the friends allowed to see it. Clients reload what they missed after a reconnect, which happens a lot on phones.
 - **Privacy rule in one place:** every query for entries goes through one filter, "mine, or shared by a friend". The friendship check is an `EXISTS` subquery, so it runs in SQL. Friends see how far you are towards a goal, but not the weights behind it.
 - **Days in local time:** timestamps are stored in UTC, and "today" and "this week" are worked out in each member's time zone, so a late snack counts for the right day.
-- **Website:** React 18, TypeScript and Vite, with Recharts for the charts. Light and dark themes follow the device. Each kind of entry has the colour of an Olympic weight plate: blue for workouts, green for food, yellow for body and red for goals.
+- **Website:** React 18, TypeScript and Vite, with Recharts for the charts. Light and dark follow the device, and a pink theme can be picked under Me. Each kind of entry has the colour of an Olympic weight plate: blue for workouts, green for food, yellow for body and red for goals.
 - **Android app:** React Native with Expo Router. It reuses the website's API types, calorie maths, exercise library and formatting code directly from `web/src`, so the two cannot disagree. A workout in progress is kept on the phone, so closing the app loses nothing.
 - **Exercise library:** built from the public-domain [free-exercise-db](https://github.com/yuhonas/free-exercise-db) by [a small script](web/scripts/build-exercises.py), which sorts the exercises into strength, calisthenics and cardio.
 

@@ -3,14 +3,70 @@ import * as ImagePicker from 'expo-image-picker'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import Avatar from '../../components/Avatar'
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { macroIcons } from '../../components/TargetMeter'
 import { Badge, Button, Card, ErrorBox, Field, Icon, Input, Notice, PageTitle, Row, Screen, Segmented, T, digitsOnly } from '../../components/ui'
 import { api, fieldError } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { activityLevels, dietStyles, parseNumber, type ActivityLevel, type DietStyle, type Me, type Sex } from '../../lib/shared'
-import { macroColor, useTheme, type Macro } from '../../lib/theme'
+import { macroColor, themeHero, useTheme, useThemeChoice, type Macro, type ThemeName } from '../../lib/theme'
 
 const dietMacro: Record<DietStyle, Macro> = { Balanced: 'carbs', HighProtein: 'protein', LowFat: 'fat' }
+
+function Swatch({ name }: { name: ThemeName }) {
+  const [a, b, c] = themeHero(name)
+  return (
+    <Svg width="100%" height={44}>
+      <Defs>
+        <LinearGradient id={`swatch-${name}`} x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor={a} />
+          <Stop offset="0.5" stopColor={b} />
+          <Stop offset="1" stopColor={c} />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height="44" rx="10" fill={`url(#swatch-${name})`} />
+    </Svg>
+  )
+}
+
+/** Classic or pink colours, kept on this phone. */
+function ThemePicker() {
+  const c = useTheme()
+  const { name, setName } = useThemeChoice()
+  const options: { value: ThemeName; label: string }[] = [
+    { value: 'classic', label: 'Classic' },
+    { value: 'pink', label: 'Pink' },
+  ]
+  return (
+    <Card>
+      <Row gap={10}>
+        <Badge name="color-palette" color={c.primary} />
+        <T v="h2">Colours</T>
+      </Row>
+      <Row gap={12}>
+        {options.map((o) => {
+          const selected = name === o.value
+          return (
+            <Pressable
+              key={o.value}
+              onPress={() => setName(o.value)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              style={{ flex: 1, gap: 8, padding: 10, borderRadius: 14, borderWidth: 2, borderColor: selected ? c.primary : c.line, backgroundColor: c.surface }}
+            >
+              <Swatch name={o.value} />
+              <Row style={{ justifyContent: 'space-between' }}>
+                <T v="strong">{o.label}</T>
+                {selected && <Icon name="checkmark-circle" size={20} color={c.primary} />}
+              </Row>
+            </Pressable>
+          )
+        })}
+      </Row>
+      <T v="small">Only changes this phone.</T>
+    </Card>
+  )
+}
 
 /** Lets the member pick a photo, crops it square, scales it to 320 px and uploads it. */
 async function pickAvatar(): Promise<Me | null> {
@@ -189,6 +245,8 @@ export default function MeScreen() {
         })}
         <Button title="Save" onPress={save} busy={busy} />
       </Card>
+
+      <ThemePicker />
     </Screen>
   )
 }
