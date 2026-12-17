@@ -2,8 +2,8 @@ import { useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Alert, Pressable, Switch, View } from 'react-native'
 import { api, fieldError, query } from '../../lib/api'
-import { addDays, formatDate, formatNumber, noonOf, parseNumber, searchFoods, toDateString, today, type DailyTotals, type Meal, type MealType, type SavedFood } from '../../lib/shared'
-import { useTheme } from '../../lib/theme'
+import { addDays, formatDate, noonOf, parseNumber, searchFoods, toDateString, today, type DailyTotals, type Meal, type MealType, type SavedFood } from '../../lib/shared'
+import { fonts, useTheme } from '../../lib/theme'
 import { useAsync } from '../../lib/useAsync'
 import { useTargets } from '../../lib/useTargets'
 import DateField from '../DateField'
@@ -26,7 +26,7 @@ const QUICK_PICKS = 6
 
 const grams = (g: number | null) => (g == null ? '' : String(g))
 
-const mealIcons = { Breakfast: 'sunny', Lunch: 'restaurant', Dinner: 'moon', Snack: 'nutrition' } as const
+const mealIcons = { Breakfast: 'sunny', Lunch: 'fast-food', Dinner: 'moon', Snack: 'nutrition' } as const
 
 /** Asks before removing a saved food. */
 function confirmForget(food: SavedFood, onRemove: () => Promise<void>) {
@@ -133,7 +133,7 @@ function MealForm({ meal, food, day, foods, onFoodsChange, onDone }: MealFormPro
   )
 
   return (
-    <Card kind="meal">
+    <Card>
       <ErrorBox error={error} />
       <Field label="What you ate" error={fieldError(error, 'name')}>
         <Input value={form.name} onChangeText={set('name')} placeholder="Oats with banana" maxLength={100} autoCorrect={false} />
@@ -166,10 +166,10 @@ function MealForm({ meal, food, day, foods, onFoodsChange, onDone }: MealFormPro
         {box('carbsG', 'Carbs', 'g')}
         {box('fatG', 'Fat', 'g')}
       </Row>
-      <FoodPreview food={{ proteinG: parseNumber(form.proteinG), carbsG: parseNumber(form.carbsG), fatG: parseNumber(form.fatG) }} />
+      <FoodPreview bar food={{ proteinG: parseNumber(form.proteinG), carbsG: parseNumber(form.carbsG), fatG: parseNumber(form.fatG) }} />
       <Row style={{ justifyContent: 'space-between' }}>
         <T v="strong">Save to my foods</T>
-        <Switch value={saveFood} onValueChange={setSaveFood} trackColor={{ true: c.green, false: c.lineStrong }} thumbColor={c.surface} />
+        <Switch value={saveFood} onValueChange={setSaveFood} trackColor={{ true: c.tint, false: c.lineStrong }} thumbColor={c.surface} />
       </Row>
       <Row>
         <Button title={meal ? 'Save changes' : 'Save'} onPress={submit} busy={busy} />
@@ -274,7 +274,7 @@ export default function FoodDay() {
           <View key={type} style={{ gap: 8, marginTop: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Row gap={8}>
-                <Badge name={mealIcons[type]} color={c.green} size={28} />
+                <Badge name={mealIcons[type]} color={c.food} size={28} />
                 <T v="h3">{type}</T>
               </Row>
               <T v="muted">{meals.reduce((n, m) => n + m.calories, 0)} kcal</T>
@@ -283,12 +283,12 @@ export default function FoodDay() {
               editing !== 'new' && editing?.id === meal.id ? (
                 <MealForm key={meal.id} meal={meal} day={day} foods={foods.data ?? []} onFoodsChange={() => void foods.reload()} onDone={done} />
               ) : (
-                <EntryCard key={meal.id} kind="meal" onPress={() => setEditing(meal)}>
+                <EntryCard key={meal.id} onPress={() => setEditing(meal)}>
                   <Row style={{ justifyContent: 'space-between' }}>
                     <T v="strong" numberOfLines={1} style={{ flex: 1 }}>
                       {meal.name}
                     </T>
-                    <T v="num" color={c.kcal}>
+                    <T style={{ fontFamily: fonts.semibold }} color={c.inkSoft}>
                       {meal.calories} kcal
                     </T>
                   </Row>

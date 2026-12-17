@@ -93,7 +93,7 @@ export default function BodyLog() {
 
   return (
     <View style={{ gap: 12 }}>
-      <Card kind="body">
+      <Card>
         <ErrorBox error={error} />
         {saved && <Notice>{saved}</Notice>}
         <Field label="Date">
@@ -122,7 +122,7 @@ export default function BodyLog() {
 
       {!loading && days.length === 0 && <Empty>Nothing logged yet. Weigh in at the same time of day for a fair trend.</Empty>}
       {days.map((d) => (
-        <EntryCard key={d.date} kind="body" onPress={() => pick(d.date)}>
+        <EntryCard key={d.date} onPress={() => pick(d.date)}>
           <Row style={{ justifyContent: 'space-between' }}>
             <T v="strong">{formatDate(d.date)}</T>
             <T v="muted">

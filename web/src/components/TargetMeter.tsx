@@ -1,7 +1,5 @@
-import type { ComponentType } from 'react'
 import { formatNumber } from '../lib/format'
 import { calorieBand, dietStyles, type Targets } from '../lib/nutrition'
-import { CarbsIcon, FatIcon, FlameIcon, ProteinIcon } from './Icons'
 
 export interface Eaten {
   calories: number
@@ -10,75 +8,86 @@ export interface Eaten {
   fatG: number
 }
 
+/** Zeros for a day with nothing eaten yet. */
+export const nothingEaten: Eaten = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 }
+
 type Macro = 'kcal' | 'protein' | 'carbs' | 'fat'
 
-const icons: Record<Macro, ComponentType<{ size?: number }>> = {
-  kcal: FlameIcon,
-  protein: ProteinIcon,
-  carbs: CarbsIcon,
-  fat: FatIcon,
-}
-
-interface BarProps {
+interface Ring {
   macro: Macro
   label: string
   value: number
   target: number
   unit: string
-  band?: [number, number]
+  /** Above this the day is off track (calories only). */
+  limit?: number
 }
 
-function Bar({ macro, label, value, target, unit, band }: BarProps) {
-  const max = Math.max(target * 1.25, value)
-  const pct = (v: number) => `${Math.min(100, (v / max) * 100)}%`
-  const left = target - value
-  const over = band ? value > band[1] : false
-  const Icon = icons[macro]
+const SIZE = 132
+const STROKE = 12
+const GAP = 3
+
+/** Concentric rings like Apple's Activity rings, one per macro, outermost first. */
+function Rings({ rings }: { rings: Ring[] }) {
+  const centre = SIZE / 2
   return (
-    <div className="meter" data-macro={macro}>
-      <div className="meter-head">
-        <span className="title-row">
-          <span className="badge-icon badge-icon-small">
-            <Icon size={17} />
-          </span>
-          <span className="meter-label">{label}</span>
-        </span>
-        <span className="meter-value">
-          <strong>{formatNumber(value, 0)}</strong> / {formatNumber(target, 0)} {unit}
-        </span>
-      </div>
-      <div
-        className={`meter-track${over ? ' is-over' : ''}`}
-        role="meter"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={Math.round(max)}
-        aria-valuenow={Math.round(value)}
-      >
-        {band && <span className="meter-band" style={{ left: pct(band[0]), width: `calc(${pct(band[1])} - ${pct(band[0])})` }} />}
-        <span className="meter-fill" style={{ width: pct(value) }} />
-        <span className="meter-target" style={{ left: pct(target) }} />
-      </div>
-      <span className="meter-note">{left > 0 ? `${formatNumber(left, 0)} ${unit} to go` : over ? 'Over the target range' : 'Target reached'}</span>
-    </div>
+    <svg className="rings" width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
+      {rings.map((ring, i) => {
+        const r = centre - STROKE / 2 - i * (STROKE + GAP)
+        const length = 2 * Math.PI * r
+        const share = ring.target > 0 ? Math.min(1, ring.value / ring.target) : 0
+        return (
+          <g key={ring.macro} data-macro={ring.macro} transform={`rotate(-90 ${centre} ${centre})`}>
+            <circle className="ring-track" cx={centre} cy={centre} r={r} strokeWidth={STROKE} />
+            {share > 0 && (
+              <circle
+                className="ring-fill"
+                cx={centre}
+                cy={centre}
+                r={r}
+                strokeWidth={STROKE}
+                strokeDasharray={`${share * length} ${length}`}
+              />
+            )}
+          </g>
+        )
+      })}
+    </svg>
   )
 }
 
-/** Calories, protein, carbs and fat eaten against the day's targets. */
+function note(ring: Ring) {
+  const left = ring.target - ring.value
+  if (ring.limit != null && ring.value > ring.limit) return 'Over the target range'
+  if (left > 0) return `${formatNumber(left, 0)} ${ring.unit} to go`
+  return 'Target reached'
+}
+
+/** Calories, protein, carbs and fat eaten against the day's targets, as rings with the numbers beside them. */
 export default function TargetMeter({ targets, eaten }: { targets: Targets; eaten: Eaten }) {
   const diet = dietStyles.find((d) => d.value === targets.diet)
+  const rings: Ring[] = [
+    { macro: 'kcal', label: 'Calories', value: eaten.calories, target: targets.calories, unit: 'kcal', limit: calorieBand(targets.calories, targets.direction)[1] },
+    { macro: 'protein', label: 'Protein', value: eaten.proteinG, target: targets.proteinG, unit: 'g' },
+    { macro: 'carbs', label: 'Carbs', value: eaten.carbsG, target: targets.carbsG, unit: 'g' },
+    { macro: 'fat', label: 'Fat', value: eaten.fatG, target: targets.fatG, unit: 'g' },
+  ]
   return (
-    <div className="meters">
-      <Bar macro="kcal" label="Calories" value={eaten.calories} target={targets.calories} unit="kcal" band={calorieBand(targets.calories, targets.direction)} />
-      <Bar macro="protein" label="Protein" value={eaten.proteinG} target={targets.proteinG} unit="g" />
-      <div className="meters-pair">
-        <Bar macro="carbs" label="Carbs" value={eaten.carbsG} target={targets.carbsG} unit="g" />
-        <Bar macro="fat" label="Fat" value={eaten.fatG} target={targets.fatG} unit="g" />
+    <div className="targets">
+      <div className="targets-body">
+        <Rings rings={rings} />
+        <ul className="ring-legend">
+          {rings.map((ring) => (
+            <li key={ring.macro} data-macro={ring.macro}>
+              <span className="ring-label">{ring.label}</span>
+              <span className="ring-value" role="meter" aria-label={ring.label} aria-valuemin={0} aria-valuemax={Math.round(ring.target)} aria-valuenow={Math.round(ring.value)} title={note(ring)}>
+                <strong>{formatNumber(ring.value, 0)}</strong> / {formatNumber(ring.target, 0)} {ring.unit}
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
-      {diet && <span className="meter-note">{diet.label} diet. Change it under Me.</span>}
+      {diet && <p className="meter-note">{diet.label} diet. You can change it under Me.</p>}
     </div>
   )
 }
-
-/** Zeros for a day with nothing eaten yet. */
-export const nothingEaten: Eaten = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0 }

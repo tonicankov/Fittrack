@@ -5,7 +5,7 @@ import { initials } from '../lib/shared'
 import { fonts, useTheme } from '../lib/theme'
 
 /** A profile picture, or the member's initials when there is none (or it fails to load). */
-export default function Avatar({ name, url, size = 40, ring }: { name: string; url: string | null | undefined; size?: number; ring?: boolean }) {
+export default function Avatar({ name, url, size = 40 }: { name: string; url: string | null | undefined; size?: number }) {
   const c = useTheme()
   const src = absolute(url)
   const [failed, setFailed] = useState<string | null>(null)
@@ -16,18 +16,17 @@ export default function Avatar({ name, url, size = 40, ring }: { name: string; u
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: c.primary,
+        backgroundColor: '#8e8e93',
         alignItems: 'center',
         justifyContent: 'center',
         overflow: 'hidden',
-        borderWidth: ring ? 3 : 0,
-        borderColor: c.primary,
+        borderWidth: 0,
       }}
     >
       {show ? (
         <Image source={{ uri: src }} style={{ width: '100%', height: '100%' }} onError={() => setFailed(src)} />
       ) : (
-        <Text style={{ color: c.onPrimary, fontFamily: fonts.displayBold, fontSize: size * 0.42 }}>{initials(name)}</Text>
+        <Text style={{ color: '#ffffff', fontFamily: fonts.displayBold, fontSize: size * 0.42 }}>{initials(name)}</Text>
       )}
     </View>
   )

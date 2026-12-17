@@ -199,7 +199,7 @@ export default function WorkoutEditor({ workout, defaultName, onSaved, onClose, 
           accessibilityLabel={`Duration ${formatClock(seconds)}. Change it`}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: 40, paddingHorizontal: 10, borderRadius: 10, borderWidth: 1, borderColor: c.lineStrong, backgroundColor: c.surface }}
         >
-          <Icon name="timer-outline" size={16} color={running ? c.green : c.inkSoft} />
+          <Icon name="timer-outline" size={16} color={running ? c.tint : c.inkSoft} />
           <T style={{ fontFamily: fonts.display, fontSize: 19, fontVariant: ['tabular-nums'] }}>{formatClock(seconds)}</T>
         </Pressable>
         <Button title={isNew ? 'Finish' : 'Save'} small busy={busy} onPress={finish} style={{ marginLeft: 6 }} />
@@ -234,7 +234,7 @@ export default function WorkoutEditor({ workout, defaultName, onSaved, onClose, 
                   accessibilityLabel={fromLibrary ? `${x.name}: how to do it` : x.name}
                 >
                   <ExerciseThumb exercise={fromLibrary} />
-                  <T v="strong" color={fromLibrary ? c.blue : c.ink} style={{ flex: 1, fontSize: 17 }}>
+                  <T v="strong" color={fromLibrary ? c.workout : c.ink} style={{ flex: 1, fontSize: 17 }}>
                     {x.name}
                   </T>
                 </Pressable>
@@ -253,7 +253,7 @@ export default function WorkoutEditor({ workout, defaultName, onSaved, onClose, 
                   {x.sets.map((s, j) => {
                     const canTick = s.done || Number(s.reps) > 0
                     return (
-                      <Row key={j} gap={8} style={{ padding: 4, borderRadius: 10, backgroundColor: s.done ? c.green + '29' : 'transparent' }}>
+                      <Row key={j} gap={8} style={{ padding: 4, borderRadius: 10, backgroundColor: s.done ? c.tint + '29' : 'transparent' }}>
                         <T v="num" color={c.inkSoft} style={{ width: 32, textAlign: 'center' }}>
                           {j + 1}
                         </T>
@@ -281,7 +281,7 @@ export default function WorkoutEditor({ workout, defaultName, onSaved, onClose, 
                           accessibilityRole="checkbox"
                           accessibilityState={{ checked: s.done, disabled: !canTick }}
                           accessibilityLabel={`Set ${j + 1} done`}
-                          style={{ width: 48, height: 42, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: s.done ? c.green : c.surface2, opacity: canTick ? 1 : 0.4 }}
+                          style={{ width: 48, height: 42, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: s.done ? c.tint : c.fill, opacity: canTick ? 1 : 0.4 }}
                         >
                           <Icon name="checkmark" size={22} color={s.done ? c.onPlate : c.inkSoft} />
                         </Pressable>

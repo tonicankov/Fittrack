@@ -5,7 +5,7 @@ import { api, query } from '../../lib/api'
 import { loadDraft, startFromTemplate, type Draft } from '../../lib/draft'
 import { exerciseSummary, formatDate, formatDuration, formatLength, formatNumber, toDateString, type ExerciseDto, type Page, type Workout, type WorkoutTemplate } from '../../lib/shared'
 import { useTheme } from '../../lib/theme'
-import { Button, Card, Empty, EntryCard, ErrorBox, Field, Hero, Icon, IconButton, Input, Row, T } from '../ui'
+import { Button, Card, Empty, EntryCard, ErrorBox, Field, Icon, IconButton, Input, Row, T } from '../ui'
 
 export const workoutDate = (w: Workout) => formatDate(toDateString(new Date(w.performedAt)))
 
@@ -22,7 +22,7 @@ export function WorkoutCard({ workout }: { workout: Workout }) {
   const c = useTheme()
   const volume = volumeOf(workout)
   return (
-    <EntryCard kind="workout" onPress={() => router.push(`/workout/${workout.id}`)}>
+    <EntryCard onPress={() => router.push(`/workout/${workout.id}`)}>
       <Row style={{ justifyContent: 'space-between' }}>
         <T v="strong">{workout.name}</T>
         <T v="small">{workoutDate(workout)}</T>
@@ -119,7 +119,7 @@ function Templates({ templates, workoutRunning, onChange }: { templates: Workout
             </Row>
           </Card>
         ) : (
-          <EntryCard key={t.id} kind="workout" onPress={() => start(t)}>
+          <EntryCard key={t.id} onPress={() => start(t)}>
             <Row>
               <View style={{ flex: 1 }}>
                 <T v="strong">{t.name}</T>
@@ -192,18 +192,15 @@ export default function WorkoutList() {
     <View style={{ gap: 10 }}>
       {draft ? (
         <Pressable onPress={() => router.push('/workout/new')} accessibilityRole="button">
-          <Hero style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
-            <Icon name="timer-outline" color={c.onHero} />
-            <T color={c.onHero} style={{ flex: 1 }}>
-              <T v="strong" color={c.onHero}>
-                {draft.name}
-              </T>{' '}
-              is still running
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
+            <Icon name="timer-outline" color={c.tint} />
+            <T style={{ flex: 1 }}>
+              <T v="strong">{draft.name}</T> is still running
             </T>
-            <T v="strong" color={c.onHero}>
+            <T v="strong" color={c.tint}>
               Resume
             </T>
-          </Hero>
+          </Card>
         </Pressable>
       ) : (
         <Button title="Start a workout" icon="add" large onPress={() => router.push('/workout/new')} />

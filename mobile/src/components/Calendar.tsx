@@ -30,7 +30,7 @@ interface Props {
   color: string
 }
 
-/** A month grid, weeks starting on Monday, with marked days drawn like plates. */
+/** A month grid, weeks starting on Monday, with a dot under each marked day. */
 export default function Calendar({ month, onMonthChange, markOf, color }: Props) {
   const c = useTheme()
   const first = monthStart(month)
@@ -46,17 +46,17 @@ export default function Calendar({ month, onMonthChange, markOf, color }: Props)
   for (let i = 0; i < days.length; i += 7) weeks.push(days.slice(i, i + 7))
 
   return (
-    <View style={{ gap: 6 }}>
-      <Row style={{ justifyContent: 'center' }}>
-        <IconButton name="chevron-back" label="Previous month" onPress={() => onMonthChange(shiftMonth(first, -1))} />
-        <T v="strong" style={{ minWidth: 150, textAlign: 'center' }}>
-          {monthFormat.format(parseDate(first))}
-        </T>
-        <IconButton name="chevron-forward" label="Next month" disabled={monthStart(now) === first} onPress={() => onMonthChange(shiftMonth(first, 1))} />
+    <View style={{ gap: 4 }}>
+      <Row style={{ justifyContent: 'space-between', marginBottom: 4 }}>
+        <T style={{ fontFamily: fonts.bold, fontSize: 18, letterSpacing: -0.3 }}>{monthFormat.format(parseDate(first))}</T>
+        <Row gap={0}>
+          <IconButton name="chevron-back" label="Previous month" color={c.tint} onPress={() => onMonthChange(shiftMonth(first, -1))} />
+          <IconButton name="chevron-forward" label="Next month" color={c.tint} disabled={monthStart(now) === first} onPress={() => onMonthChange(shiftMonth(first, 1))} />
+        </Row>
       </Row>
       <Row gap={0}>
         {weekdays.map((w, i) => (
-          <T key={i} v="label" style={{ flex: 1, textAlign: 'center' }}>
+          <T key={i} style={{ flex: 1, textAlign: 'center', fontFamily: fonts.semibold, fontSize: 12 }} color={c.inkFaint}>
             {w}
           </T>
         ))}
@@ -66,25 +66,20 @@ export default function Calendar({ month, onMonthChange, markOf, color }: Props)
           {week.map((d, j) => {
             if (!d) return <View key={j} style={{ flex: 1 }} />
             const mark = d > now ? null : markOf(d)
+            const isToday = d === now
             return (
-              <View key={j} style={{ flex: 1, alignItems: 'center', paddingVertical: 2 }}>
-                <View
-                  accessibilityLabel={`${parseDate(d).getDate()}${mark === 'hit' ? ', done' : mark === 'miss' ? ', off track' : ''}`}
-                  style={{
-                    width: 38,
-                    height: 38,
-                    borderRadius: 19,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: mark === 'hit' ? color : 'transparent',
-                    borderWidth: mark === 'miss' || (d === now && !mark) ? 2 : 0,
-                    borderColor: mark === 'miss' ? c.red + 'aa' : c.lineStrong,
-                  }}
+              <View
+                key={j}
+                accessibilityLabel={`${parseDate(d).getDate()}${mark === 'hit' ? ', done' : mark === 'miss' ? ', off track' : ''}`}
+                style={{ flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <T
+                  style={{ fontFamily: isToday ? fonts.displayBold : mark ? fonts.bold : fonts.medium, fontSize: 17, fontVariant: ['tabular-nums'] }}
+                  color={isToday ? c.tint : c.ink}
                 >
-                  <T style={{ fontFamily: fonts.display, fontSize: 17 }} color={mark === 'hit' ? c.onPlate : mark === 'miss' ? c.red : d === now ? c.ink : c.inkSoft}>
-                    {parseDate(d).getDate()}
-                  </T>
-                </View>
+                  {parseDate(d).getDate()}
+                </T>
+                <View style={{ width: 6, height: 6, borderRadius: 3, marginTop: 3, backgroundColor: mark === 'hit' ? color : mark === 'miss' ? c.kcal : 'transparent' }} />
               </View>
             )
           })}

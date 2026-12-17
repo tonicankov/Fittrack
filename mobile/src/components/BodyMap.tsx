@@ -54,7 +54,7 @@ const regions: Region[] = [
 export default function BodyMap({ primary, secondary, width = 220 }: { primary: Muscle[]; secondary: Muscle[]; width?: number }) {
   const c = useTheme()
   const fillFor = (m: Muscle | null) =>
-    m === null ? c.muscleFrame : primary.includes(m) ? c.red : secondary.includes(m) ? c.muscleSecondary : c.muscleIdle
+    m === null ? c.muscleFrame : primary.includes(m) ? c.kcal : secondary.includes(m) ? c.muscleSecondary : c.muscleIdle
 
   const draw = (shape: Shape, key: string, fill: string, transform?: string) => {
     const common = { fill, stroke: c.surface, strokeWidth: 1.2, transform }

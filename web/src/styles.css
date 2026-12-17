@@ -1,61 +1,62 @@
 /*
- * FitTrack visual language
- * Each kind of entry keeps the colour of an Olympic bumper plate:
- * workouts blue, food green, body amber, goals red. Each macro has its own colour too:
- * calories orange, protein violet, carbs sky blue, fat yellow.
- * Numbers are set large in Barlow Condensed, like the figures on a plate or a gym clock.
- * Light by day, dark at night: the theme follows the phone. A pink theme can be picked under Me.
+ * FitTrack visual language, after Apple's own apps.
+ * Grouped surfaces on a system background, true black at night, black and white controls,
+ * and colour kept for data: green for training, pink-red for calories and food, and
+ * one colour per macro, like the Activity rings. No gradients, no glow.
+ * Light by day, dark at night: the theme follows the device. Pink can be picked under Me.
  */
 
 :root {
   color-scheme: light dark;
 
-  --ink: #0f1729;
-  --ink-soft: #55627a;
-  --paper: #f2f4f9;
+  /* Labels and surfaces */
+  --ink: #000000;
+  --ink-soft: #6e6e73;
+  --ink-faint: #aeaeb2;
+  --paper: #f2f2f7;
   --surface: #ffffff;
-  --surface-2: #eef1f7;
-  --line: #e1e6ef;
-  --line-strong: #c3cbd9;
+  --surface-2: #f2f2f7;
+  --fill: rgb(120 120 128 / 0.12);
+  --fill-strong: rgb(120 120 128 / 0.2);
+  --thumb: #ffffff;
+  --line: #e3e3e8;
+  --line-strong: #c7c7cc;
 
-  /* Buttons, links, the active tab */
-  --primary: #ff5b14;
-  --on-primary: #0f1729;
-  --primary-ink: #c2410c;
-  --hero: linear-gradient(135deg, #ff7a18 0%, #ff3d3d 55%, #e0237a 100%);
-  --on-hero: #ffffff;
+  /* Controls: black and white, with one tint for links and the open tab */
+  --primary: #000000;
+  --on-primary: #ffffff;
+  --tint: #248a3d;
 
-  --plate-blue: #2563eb;
-  --plate-green: #16a34a;
-  --plate-yellow: #f59e0b;
-  --plate-red: #e11d48;
+  /* Kinds of entry */
+  --workout: #34c759;
+  --food: #ff2d55;
+  --body: #32ade6;
+  --goal: #ff9500;
 
-  --kcal: #f97316;
-  --protein: #7c3aed;
-  --carbs: #0284c7;
-  --fat: #eab308;
+  /* Macros */
+  --kcal: #ff2d55;
+  --protein: #34c759;
+  --carbs: #32ade6;
+  --fat: #ffcc00;
 
   --on-plate: #ffffff;
-  --danger: #be123c;
-  --danger-soft: #ffe4e9;
-  --focus: #2563eb;
+  --danger: #d70015;
+  --danger-soft: #ffe5e7;
+  --focus: #007aff;
 
-  --shadow-card: 0 1px 2px rgb(15 23 41 / 0.04), 0 4px 14px rgb(15 23 41 / 0.06);
-  --shadow-pop: 0 6px 20px rgb(255 91 20 / 0.35);
+  --muscle-frame: #d1d1d6;
+  --muscle-idle: #e5e5ea;
+  --muscle-primary: #ff2d55;
+  --muscle-secondary: #ffa3b5;
 
-  --muscle-frame: #c9d0d8;
-  --muscle-idle: #dfe4ea;
-  --muscle-primary: var(--plate-red);
-  --muscle-secondary: #f5a3b5;
+  --chart-grid: #e5e5ea;
+  --chart-axis: #6e6e73;
+  --chart-target: #000000;
 
-  --chart-grid: #e4e8ef;
-  --chart-axis: #55627a;
-  --chart-target: #0f1729;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-display: var(--font-body);
 
-  --font-body: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
-
-  --radius-card: 18px;
+  --radius-card: 16px;
   --radius-control: 12px;
   --space-1: 4px;
   --space-2: 8px;
@@ -70,128 +71,99 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ink: #f1f4fa;
-    --ink-soft: #9aa6bc;
-    --paper: #0b0f17;
-    --surface: #151b26;
-    --surface-2: #1d2534;
-    --line: #263045;
-    --line-strong: #3a4660;
+    --ink: #ffffff;
+    --ink-soft: #98989f;
+    --ink-faint: #636366;
+    --paper: #000000;
+    --surface: #1c1c1e;
+    --surface-2: #2c2c2e;
+    --fill: rgb(118 118 128 / 0.24);
+    --fill-strong: rgb(118 118 128 / 0.36);
+    --thumb: #636366;
+    --line: #38383a;
+    --line-strong: #48484a;
 
-    --primary: #ff7a3d;
-    --on-primary: #1a0e05;
-    --primary-ink: #ff9a66;
-    --hero: linear-gradient(135deg, #ff6a1a 0%, #f2334f 55%, #c81e74 100%);
+    --primary: #ffffff;
+    --on-primary: #000000;
+    --tint: #30d158;
 
-    --plate-blue: #5b8cff;
-    --plate-green: #34d399;
-    --plate-yellow: #fbbf24;
-    --plate-red: #fb7185;
+    --workout: #30d158;
+    --food: #ff375f;
+    --body: #64d2ff;
+    --goal: #ff9f0a;
 
-    --kcal: #ff8a4c;
-    --protein: #a78bfa;
-    --carbs: #38bdf8;
-    --fat: #facc15;
+    --kcal: #ff375f;
+    --protein: #30d158;
+    --carbs: #64d2ff;
+    --fat: #ffd60a;
 
-    --on-plate: #0b0f17;
-    --danger: #fb7185;
-    --danger-soft: #3b1420;
-    --focus: #5b8cff;
+    --on-plate: #ffffff;
+    --danger: #ff453a;
+    --danger-soft: #3a1512;
+    --focus: #0a84ff;
 
-    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
-    --shadow-pop: 0 6px 22px rgb(255 122 61 / 0.3);
+    --muscle-frame: #3a3a3c;
+    --muscle-idle: #2c2c2e;
+    --muscle-secondary: #8a2c40;
 
-    --muscle-frame: #3a4452;
-    --muscle-idle: #2c3541;
-    --muscle-secondary: #8a3a4f;
-
-    --chart-grid: #263045;
-    --chart-axis: #9aa6bc;
-    --chart-target: #f1f4fa;
+    --chart-grid: #38383a;
+    --chart-axis: #98989f;
+    --chart-target: #ffffff;
   }
 }
 
-/* Pink, picked under Me */
+/* Pink, picked under Me: blush surfaces and pink controls */
 :root[data-theme='pink'] {
-  --ink: #3b0a24;
-  --ink-soft: #8a4a6b;
-  --paper: #fff0f6;
+  --ink: #1d0b14;
+  --ink-soft: #85606f;
+  --paper: #fbf0f4;
   --surface: #ffffff;
-  --surface-2: #ffe4f0;
-  --line: #fbd3e5;
-  --line-strong: #f2a8c9;
+  --surface-2: #fbf0f4;
+  --line: #f1dfe6;
+  --line-strong: #e3c3cf;
 
-  --primary: #d6176e;
+  --primary: #e0276b;
   --on-primary: #ffffff;
-  --primary-ink: #c8126a;
-  --hero: linear-gradient(135deg, #ff5fa2 0%, #e91e7a 50%, #a63cf0 100%);
+  --tint: #d1205f;
+  --focus: #e0276b;
 
-  --plate-blue: #8b5cf6;
-  --plate-green: #db2777;
-  --plate-yellow: #f59e0b;
-  --plate-red: #e11d48;
+  --workout: #e0276b;
+  --food: #ff6b9a;
+  --kcal: #ff2d78;
+  --protein: #bf5af2;
+  --carbs: #32ade6;
+  --fat: #ffb340;
 
-  --kcal: #ec4899;
-  --protein: #8b5cf6;
-  --carbs: #06b6d4;
-  --fat: #f59e0b;
-
-  --danger: #be123c;
-  --danger-soft: #ffe4e9;
-  --focus: #d6176e;
-
-  --shadow-card: 0 1px 2px rgb(59 10 36 / 0.05), 0 4px 14px rgb(214 23 110 / 0.08);
-  --shadow-pop: 0 6px 20px rgb(214 23 110 / 0.35);
-
-  --muscle-frame: #f2c2d8;
-  --muscle-idle: #fbe0ec;
-  --muscle-secondary: #f9a8d4;
-
-  --chart-grid: #fbd3e5;
-  --chart-axis: #8a4a6b;
-  --chart-target: #3b0a24;
+  --chart-grid: #f1dfe6;
+  --chart-axis: #85606f;
+  --chart-target: #1d0b14;
 }
 
 @media (prefers-color-scheme: dark) {
   :root[data-theme='pink'] {
-    --ink: #ffe8f3;
-    --ink-soft: #d59bb9;
-    --paper: #1a0b14;
-    --surface: #26111e;
-    --surface-2: #321628;
-    --line: #4a2139;
-    --line-strong: #6b3354;
+    --ink: #ffffff;
+    --ink-soft: #b598a5;
+    --paper: #000000;
+    --surface: #1f1419;
+    --surface-2: #2d1d24;
+    --line: #3d2a32;
+    --line-strong: #553a45;
 
-    --primary: #ff5fa2;
-    --on-primary: #26111e;
-    --primary-ink: #ff8cc0;
-    --hero: linear-gradient(135deg, #ff5fa2 0%, #d61f73 50%, #8a2be2 100%);
+    --primary: #ff5c93;
+    --on-primary: #000000;
+    --tint: #ff6fa0;
+    --focus: #ff5c93;
 
-    --plate-blue: #b794ff;
-    --plate-green: #ff7ab8;
-    --plate-yellow: #fcd34d;
-    --plate-red: #fb7185;
+    --workout: #ff5c93;
+    --food: #ff8ab0;
+    --kcal: #ff4f8b;
+    --protein: #da8fff;
+    --carbs: #64d2ff;
+    --fat: #ffc861;
 
-    --kcal: #ff7ab8;
-    --protein: #b794ff;
-    --carbs: #22d3ee;
-    --fat: #fcd34d;
-
-    --on-plate: #1a0b14;
-    --danger: #fb7185;
-    --danger-soft: #3b1420;
-    --focus: #ff5fa2;
-
-    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
-    --shadow-pop: 0 6px 22px rgb(255 95 162 / 0.3);
-
-    --muscle-frame: #4a2139;
-    --muscle-idle: #3a1a2d;
-    --muscle-secondary: #9d3b6b;
-
-    --chart-grid: #4a2139;
-    --chart-axis: #d59bb9;
-    --chart-target: #ffe8f3;
+    --chart-grid: #3d2a32;
+    --chart-axis: #b598a5;
+    --chart-target: #ffffff;
   }
 }
 
@@ -213,36 +185,24 @@ body {
   font-family: var(--font-body);
   font-size: 1rem;
   line-height: 1.5;
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
 h3 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  line-height: 1.15;
-  margin: 0 0 var(--space-3);
+  font-size: 1.125rem;
 }
 
 h1 {
-  font-size: 2.25rem;
-  font-weight: 700;
-}
-
-/* A short stripe of the hero colours under each page title */
-.page > h1::after,
-.page-header h1::after {
-  content: '';
-  display: block;
-  width: 44px;
-  height: 5px;
-  margin-top: 6px;
-  border-radius: 3px;
-  background: var(--hero);
+  font-size: 2.125rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 h2 {
-  font-size: 1.45rem;
+  font-size: 1.375rem;
 }
 
 h3 {
@@ -254,8 +214,9 @@ p {
 }
 
 a {
-  color: var(--primary-ink);
+  color: var(--tint);
   font-weight: 600;
+  text-decoration: none;
 }
 
 :focus-visible {
@@ -265,9 +226,10 @@ a {
 
 .display {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(2.75rem, 10vw, 4.25rem);
-  line-height: 0.95;
+  font-weight: 800;
+  font-size: clamp(2.5rem, 9vw, 3.5rem);
+  letter-spacing: -0.04em;
+  line-height: 1;
 }
 
 .muted {
@@ -300,8 +262,9 @@ a {
 
 .brand {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.6rem;
+  font-weight: 800;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
   color: var(--ink);
   text-decoration: none;
   display: flex;
@@ -309,14 +272,13 @@ a {
   gap: var(--space-2);
 }
 
-/* A bumper plate seen from the side: coloured ring, steel hub */
+/* A weight plate seen from the side */
 .brand-mark {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  background:
-    radial-gradient(circle, var(--line-strong) 0 4px, var(--surface) 4px 7px, transparent 7px),
-    var(--hero);
+  border: 6px solid var(--tint);
+  background: var(--surface);
 }
 
 .tabbar {
@@ -326,9 +288,10 @@ a {
   padding-bottom: env(safe-area-inset-bottom);
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  backdrop-filter: blur(12px);
-  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--line-strong);
   z-index: 20;
 }
 
@@ -337,31 +300,19 @@ a {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  color: var(--ink-soft);
-  font-size: 0.72rem;
+  gap: 3px;
+  color: var(--ink-faint);
+  font-size: 0.68rem;
   font-weight: 600;
   text-decoration: none;
 }
 
-.tabbar a svg {
-  padding: 3px 14px;
-  box-sizing: content-box;
-  border-radius: 999px;
-  transition: background-color 200ms ease-out;
-}
-
 .tabbar a.active {
-  color: var(--primary-ink);
-}
-
-.tabbar a.active svg {
-  color: var(--primary-ink);
-  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--tint);
 }
 
 .tabbar a.active .avatar {
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--tint);
 }
 
 @media (min-width: 760px) {
@@ -374,8 +325,10 @@ a {
     align-items: center;
     gap: var(--space-6);
     padding: var(--space-3) var(--space-5);
-    background: var(--surface);
-    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 0.5px solid var(--line-strong);
     position: sticky;
     top: 0;
     z-index: 20;
@@ -401,8 +354,8 @@ a {
   }
 
   .nav a.active {
-    color: var(--on-primary);
-    background: var(--primary);
+    color: var(--ink);
+    background: var(--fill);
   }
 
   .topbar-me {
@@ -451,20 +404,20 @@ a {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: 4px;
-  padding: 4px;
+  gap: 2px;
+  padding: 2px;
   margin-bottom: var(--space-5);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  background: var(--fill);
+  border-radius: 10px;
 }
 
 .subnav a {
-  padding: 8px var(--space-3);
-  border-radius: 9px;
-  color: var(--ink-soft);
+  padding: 6px var(--space-3);
+  border-radius: 8px;
+  color: var(--ink);
   text-decoration: none;
-  font-weight: 600;
+  font-weight: 500;
+  font-size: 0.95rem;
   text-align: center;
   white-space: nowrap;
 }
@@ -477,27 +430,27 @@ a {
 }
 
 .subnav a.active {
-  background: var(--primary);
-  color: var(--on-primary);
-  box-shadow: var(--shadow-pop);
+  background: var(--thumb);
+  font-weight: 600;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04);
 }
 
-/* ---------- Kinds: the bumper plate colours ---------- */
+/* ---------- Kinds of entry ---------- */
 
 [data-kind='workout'] {
-  --kind: var(--plate-blue);
+  --kind: var(--workout);
 }
 
 [data-kind='meal'] {
-  --kind: var(--plate-green);
+  --kind: var(--food);
 }
 
 [data-kind='body'] {
-  --kind: var(--plate-yellow);
+  --kind: var(--body);
 }
 
 [data-kind='goal'] {
-  --kind: var(--plate-red);
+  --kind: var(--goal);
 }
 
 /* ---------- Entries ---------- */
@@ -507,7 +460,9 @@ a {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: var(--space-2);
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  overflow: hidden;
 }
 
 .entry {
@@ -515,23 +470,28 @@ a {
   display: block;
   width: 100%;
   background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-card);
-  border-radius: 14px;
-  padding: var(--space-3) var(--space-4) var(--space-3) calc(var(--space-4) + 4px);
+  border: 0;
+  border-radius: 0;
+  padding: var(--space-3) var(--space-4);
   color: inherit;
   font: inherit;
   text-align: left;
-  overflow: hidden;
 }
 
-/* The plate colour as a stripe down the left edge */
-.entry::before {
+/* Hairlines between rows, inset past the leading edge */
+.entries > li {
+  position: relative;
+}
+
+.entries > li + li::before {
   content: '';
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 5px;
-  background: var(--kind, var(--line-strong));
+  top: 0;
+  left: var(--space-4);
+  right: 0;
+  height: 1px;
+  background: var(--line);
+  z-index: 2;
 }
 
 .entry-tight {
@@ -548,12 +508,12 @@ a {
 }
 
 .entry-button[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 2px var(--kind, var(--ink));
+  background: var(--fill);
 }
 
 .entry-link:hover,
 .entry-button:hover {
-  border-color: var(--line-strong);
+  background: var(--fill);
 }
 
 /* A link that covers the whole card, so the card is one big tap target */
@@ -573,7 +533,7 @@ a {
 
 .entry-title {
   font-weight: 600;
-  font-size: 1.05rem;
+  font-size: 1rem;
   margin: 0;
   color: var(--ink);
   text-decoration: none;
@@ -631,7 +591,7 @@ a {
   margin-bottom: var(--space-4);
   padding: var(--space-3) var(--space-4);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--radius-card);
   justify-content: space-between;
 }
@@ -664,9 +624,8 @@ a {
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
   padding: var(--space-4);
 }
 
@@ -725,11 +684,11 @@ textarea {
   font: inherit;
   color: inherit;
   width: 100%;
-  min-height: 46px;
+  min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+  border: 0;
+  border-radius: 10px;
+  background: var(--fill);
 }
 
 /* Phones zoom into inputs smaller than 16px; keep every input at 16px or more */
@@ -789,15 +748,14 @@ legend {
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3);
-  border: 1px solid var(--line);
   border-radius: var(--radius-control);
+  background: var(--fill);
+  box-shadow: inset 0 0 0 2px transparent;
   cursor: pointer;
 }
 
 .choice:has(input:checked) {
-  border-color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
-  box-shadow: inset 0 0 0 1px var(--primary);
+  box-shadow: inset 0 0 0 2px var(--tint);
 }
 
 .choice input {
@@ -805,7 +763,7 @@ legend {
   min-height: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--primary);
+  accent-color: var(--tint);
   flex: none;
 }
 
@@ -822,32 +780,34 @@ legend {
   justify-self: start;
   max-width: 100%;
   overflow-x: auto;
-  gap: 4px;
-  padding: 4px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  gap: 2px;
+  padding: 2px;
+  background: var(--fill);
+  border-radius: 10px;
 }
 
 .segmented button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
-  color: var(--ink-soft);
-  padding: 8px 14px;
+  color: var(--ink);
+  padding: 6px 14px;
   font: inherit;
-  font-weight: 600;
+  font-size: 0.95rem;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 200ms ease-out;
 }
 
 .segmented button[aria-pressed='true'] {
-  background: var(--surface);
-  color: var(--primary-ink);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), inset 0 0 0 1px var(--line);
+  background: var(--thumb);
+  font-weight: 600;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04);
 }
 
 .segmented-small button {
@@ -882,30 +842,29 @@ legend {
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 46px;
+  min-height: 44px;
   padding: 0 var(--space-4);
   border-radius: var(--radius-control);
-  border: 1px solid var(--primary);
+  border: 0;
   background: var(--primary);
   color: var(--on-primary);
-  box-shadow: var(--shadow-pop);
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .btn {
-  transition: transform 120ms ease-out, filter 150ms ease-out;
+  transition: opacity 150ms ease-out, transform 150ms ease-out;
 }
 
 .btn:hover:not(:disabled) {
-  filter: brightness(1.06);
+  opacity: 0.85;
 }
 
 .btn:active {
-  transform: translateY(1px) scale(0.99);
+  transform: scale(0.98);
 }
 
 .btn:disabled {
@@ -914,17 +873,13 @@ legend {
 }
 
 .btn-secondary {
-  background: var(--surface);
+  background: var(--fill);
   color: var(--ink);
-  border-color: var(--line-strong);
-  box-shadow: none;
 }
 
 .btn-danger {
   background: transparent;
   color: var(--danger);
-  border-color: transparent;
-  box-shadow: none;
 }
 
 .btn-danger:hover {
@@ -932,9 +887,10 @@ legend {
 }
 
 .btn-small {
-  min-height: 36px;
+  min-height: 34px;
   padding: 0 var(--space-3);
   font-size: 0.9rem;
+  border-radius: 999px;
 }
 
 .btn-block {
@@ -943,8 +899,9 @@ legend {
 }
 
 .btn-large {
-  min-height: 56px;
-  font-size: 1.1rem;
+  min-height: 52px;
+  font-size: 1.05rem;
+  border-radius: 14px;
   margin-bottom: var(--space-4);
 }
 
@@ -956,7 +913,7 @@ legend {
 .btn-link {
   background: none;
   border: 0;
-  color: var(--primary-ink);
+  color: var(--tint);
   padding: 0;
   font: inherit;
   font-weight: 600;
@@ -978,7 +935,7 @@ legend {
 }
 
 .icon-btn:hover:not(:disabled) {
-  background: var(--surface-2);
+  background: var(--fill);
   color: var(--ink);
 }
 
@@ -1012,17 +969,16 @@ legend {
 .notice {
   border-radius: var(--radius-control);
   padding: var(--space-3) var(--space-4);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  background: var(--surface);
 }
 
 .empty {
   display: grid;
   justify-items: center;
   gap: var(--space-2);
-  border: 2px dashed var(--line-strong);
   border-radius: var(--radius-card);
-  padding: var(--space-5) var(--space-4);
+  background: var(--surface);
+  padding: var(--space-6) var(--space-4);
   text-align: center;
   color: var(--ink-soft);
   margin-bottom: var(--space-4);
@@ -1039,8 +995,7 @@ legend {
 .hint-card {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-control);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  background: var(--fill);
   margin: var(--space-3) 0;
 }
 
@@ -1052,10 +1007,10 @@ legend {
   place-items: center;
   border-radius: 50%;
   overflow: hidden;
-  background: var(--hero);
-  color: var(--on-hero);
+  background: #8e8e93;
+  color: #ffffff;
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -1093,7 +1048,7 @@ legend {
 }
 
 .avatar-button .avatar {
-  box-shadow: 0 0 0 4px var(--paper), 0 0 0 7px var(--primary);
+  box-shadow: none;
 }
 
 .avatar-badge {
@@ -1125,7 +1080,7 @@ legend {
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-3) var(--space-3) calc(var(--space-4) + 4px);
+  padding: var(--space-3) var(--space-4);
   color: inherit;
   text-decoration: none;
 }
@@ -1139,7 +1094,7 @@ legend {
 }
 
 .post-chevron {
-  color: var(--ink-soft);
+  color: var(--ink-faint);
 }
 
 .post-new {
@@ -1148,7 +1103,7 @@ legend {
 
 @keyframes arrive {
   from {
-    background: color-mix(in srgb, var(--plate-blue) 18%, var(--surface));
+    background: var(--fill);
   }
   to {
     background: var(--surface);
@@ -1159,81 +1114,97 @@ legend {
 
 .calendar-card {
   display: grid;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
 .calendar-head {
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-2);
 }
 
-.calendar-head h3 {
-  margin: 0;
+.calendar-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* The month switcher fills the card, like an iOS segmented control */
+.calendar-card > .segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  justify-self: stretch;
 }
 
 .calendar-nav {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  font-weight: 600;
+}
+
+.calendar-nav .icon-btn {
+  color: var(--tint);
 }
 
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
+  row-gap: 6px;
 }
 
 .calendar-weekday {
   text-align: center;
   font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--ink-soft);
-  padding-bottom: 2px;
+  font-weight: 600;
+  color: var(--ink-faint);
+  padding-bottom: 4px;
 }
 
 .calendar-day {
+  position: relative;
   display: grid;
   place-items: center;
-  aspect-ratio: 1;
-  max-height: 44px;
-  justify-self: center;
-  width: 100%;
-  max-width: 44px;
-  border-radius: 50%;
-  font-family: var(--font-display);
+  height: 44px;
   font-size: 1.05rem;
-  font-weight: 600;
-  color: var(--ink-soft);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
 }
 
 .calendar-day.is-today {
-  color: var(--ink);
-  box-shadow: inset 0 0 0 2px var(--line-strong);
+  color: var(--tint);
+  font-weight: 800;
 }
 
-/* A marked day looks like a plate: solid colour, light number */
+/* A marked day gets a dot under its number */
 .calendar-day.is-hit {
-  background: var(--kind);
-  color: var(--on-plate);
-  box-shadow: none;
+  font-weight: 700;
 }
 
-.calendar-day.is-miss {
-  color: var(--plate-red);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--plate-red) 55%, transparent);
+.calendar-day.is-hit::after,
+.calendar-day.is-miss::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: var(--tint);
+}
+
+.calendar-day.is-miss::after {
+  background: var(--kcal);
 }
 
 .calendar-legend {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-4);
-  margin-top: var(--space-3);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   color: var(--ink-soft);
 }
 
@@ -1248,17 +1219,17 @@ legend {
 }
 
 .dot {
-  width: 12px;
-  height: 12px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
 }
 
 .dot.is-hit {
-  background: var(--kind);
+  background: var(--tint);
 }
 
 .dot.is-miss {
-  box-shadow: inset 0 0 0 2px var(--plate-red);
+  background: var(--kcal);
 }
 
 /* ---------- Today: the calorie target ---------- */
@@ -1270,9 +1241,7 @@ legend {
 }
 
 .today-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
   gap: var(--space-4);
 }
 
@@ -1283,24 +1252,26 @@ legend {
 
 .today-label {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   color: var(--ink-soft);
 }
 
 /* The one big number on the page */
 .today-number {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(3.5rem, 16vw, 5rem);
-  line-height: 0.95;
-  color: var(--kind);
+  font-weight: 800;
+  font-size: clamp(3rem, 14vw, 4rem);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .today-number small {
-  font-size: 1.4rem;
+  font-size: 1.25rem;
   font-weight: 600;
-  margin-left: 4px;
+  letter-spacing: 0;
+  margin-left: 6px;
   color: var(--ink-soft);
 }
 
@@ -1309,11 +1280,10 @@ legend {
 }
 
 .goal-box {
-  flex: 1;
+  display: grid;
   padding: var(--space-3) var(--space-4);
   border-radius: 12px;
-  background: var(--surface-2);
-  border-left: 5px solid var(--kind);
+  background: var(--fill);
   gap: 2px;
 }
 
@@ -1322,100 +1292,14 @@ legend {
 }
 
 .goal-line strong {
-  font-family: var(--font-display);
-  font-size: 1.8rem;
-  font-weight: 700;
-}
-
-.meters {
-  display: grid;
-  gap: var(--space-4);
-  margin-bottom: var(--space-3);
-}
-
-.meter-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.meters-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-.meters-pair .meter-head {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-
-.meters-pair .meter-value {
-  font-size: 0.85rem;
-}
-
-.meters-pair .meter-label {
-  font-size: 0.95rem;
-}
-
-.meter-label {
-  font-weight: 600;
-}
-
-.meter-value {
-  color: var(--ink-soft);
-  font-variant-numeric: tabular-nums;
-}
-
-.meter-value strong {
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  color: var(--ink);
-}
-
-.meter-track {
-  position: relative;
-  height: 14px;
-  margin: 6px 0 4px;
-  border-radius: 7px;
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-/* The calorie range that still counts as on track */
-.meter-band {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  background: color-mix(in srgb, var(--kind) 18%, transparent);
-}
-
-.meter-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 7px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--kind) 70%, var(--surface)), var(--kind));
-  transition: width 400ms ease-out;
-}
-
-.meter-track.is-over .meter-fill {
-  background: var(--plate-red);
-}
-
-.meter-target {
-  position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 3px;
-  margin-left: -1.5px;
-  border-radius: 2px;
-  background: var(--ink);
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
 }
 
 .meter-note {
-  font-size: 0.85rem;
+  margin: 0;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
 }
 
@@ -1439,9 +1323,9 @@ legend {
 
 .breakdown dd {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.3rem;
-  font-weight: 600;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Food ---------- */
@@ -1507,15 +1391,15 @@ legend {
   padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-4);
   border-radius: var(--radius-card);
-  background: var(--hero);
-  color: var(--on-hero);
-  box-shadow: var(--shadow-pop);
+  background: var(--surface);
+  color: var(--ink);
   text-decoration: none;
 }
 
 .resume-action {
   margin-left: auto;
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--tint);
 }
 
 .workout-form {
@@ -1549,7 +1433,7 @@ legend {
   border-color: transparent;
   background: transparent;
   font-family: var(--font-display);
-  font-size: 1.45rem !important;
+  font-size: 1.2rem !important;
   font-weight: 700;
   padding: 4px 6px;
   min-height: 40px;
@@ -1567,7 +1451,7 @@ legend {
   gap: 6px;
   min-height: 40px;
   padding: 0 10px;
-  border: 1px solid var(--line-strong);
+  border: 0;
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink);
@@ -1579,7 +1463,7 @@ legend {
 }
 
 .clock.is-running svg:first-child {
-  color: var(--plate-green);
+  color: var(--tint);
 }
 
 .time-editor {
@@ -1619,7 +1503,7 @@ legend {
   gap: var(--space-2);
   padding: var(--space-3);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--radius-card);
   margin-bottom: var(--space-3);
 }
@@ -1639,7 +1523,7 @@ legend {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--plate-blue);
+  color: var(--ink);
   font: inherit;
   font-size: 1.1rem;
   font-weight: 700;
@@ -1661,16 +1545,16 @@ legend {
   border-radius: 50%;
   overflow: hidden;
   background: #fff;
-  color: var(--plate-blue);
+  color: var(--workout);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .thumb[data-category='cardio'] {
-  color: var(--plate-red);
+  color: var(--kcal);
 }
 
 .thumb[data-category='calisthenics'] {
-  color: var(--plate-green);
+  color: var(--carbs);
 }
 
 .thumb img {
@@ -1728,7 +1612,7 @@ legend {
 }
 
 .set-row.is-done {
-  background: color-mix(in srgb, var(--plate-green) 16%, transparent);
+  background: color-mix(in srgb, var(--tint) 16%, transparent);
 }
 
 .set-row.is-done input {
@@ -1748,7 +1632,7 @@ legend {
 }
 
 .tick[aria-pressed='true'] {
-  background: var(--plate-green);
+  background: var(--tint);
   color: var(--on-plate);
 }
 
@@ -1901,7 +1785,8 @@ legend {
   align-items: center;
   gap: var(--space-2);
   padding: 0 var(--space-3);
-  border: 1px solid var(--line-strong);
+  border: 0;
+  background: var(--fill);
   border-radius: var(--radius-control);
   color: var(--ink-soft);
 }
@@ -2013,7 +1898,7 @@ legend {
   display: grid;
   place-items: center;
   aspect-ratio: 3 / 1;
-  color: var(--plate-red);
+  color: var(--ink-soft);
   background: var(--surface-2);
 }
 
@@ -2027,23 +1912,23 @@ legend {
   padding: 2px 10px;
   border-radius: 999px;
   background: var(--surface-2);
-  border: 1px solid var(--line);
+  border: 0;
   font-size: 0.85rem;
   font-weight: 600;
 }
 
 .tag[data-category] {
-  background: var(--plate-blue);
+  background: var(--workout);
   border-color: transparent;
   color: var(--on-plate);
 }
 
 .tag[data-category='cardio'] {
-  background: var(--plate-red);
+  background: var(--kcal);
 }
 
 .tag[data-category='calisthenics'] {
-  background: var(--plate-green);
+  background: var(--carbs);
 }
 
 .muscles {
@@ -2106,7 +1991,7 @@ legend {
 
 .chart-card {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 0;
   border-radius: var(--radius-card);
   padding: var(--space-4) var(--space-3) var(--space-3);
 }
@@ -2135,12 +2020,8 @@ legend {
   min-height: 100vh;
   display: grid;
   align-content: start;
-  padding: 150px var(--space-4) var(--space-5);
-  background:
-    radial-gradient(circle at 100% 0, transparent 0 80px, var(--plate-red) 80px 92px, transparent 92px),
-    radial-gradient(circle at 100% 0, transparent 0 116px, var(--plate-blue) 116px 130px, transparent 130px),
-    radial-gradient(circle at 100% 0, transparent 0 146px, var(--plate-yellow) 146px 156px, transparent 156px),
-    var(--paper);
+  padding: 96px var(--space-4) var(--space-5);
+  background: var(--paper);
 }
 
 @media (min-height: 760px) and (min-width: 760px) {
@@ -2234,9 +2115,9 @@ legend {
 .food-chip {
   display: inline-flex;
   align-items: stretch;
-  border: 1px solid var(--line-strong);
+  border: 0;
   border-radius: 999px;
-  background: var(--surface-2);
+  background: var(--fill);
   overflow: hidden;
 }
 
@@ -2269,7 +2150,7 @@ legend {
 
 .food-pick:hover,
 .food-forget:hover {
-  color: var(--plate-green);
+  color: var(--tint);
 }
 
 .switch {
@@ -2286,32 +2167,27 @@ legend {
   min-height: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--plate-green);
+  accent-color: var(--tint);
 }
 
-/* ---------- Icon badges, macro colours and chips ---------- */
+/* ---------- Icon tiles, macro colours and chips ---------- */
 
-/* A small rounded square in a kind or macro colour holding a line icon */
+/* A rounded square in a kind or macro colour with a white glyph, like the icons in iOS Settings */
 .badge-icon {
   flex: none;
   display: inline-grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  color: var(--kind, var(--primary-ink));
-  background: color-mix(in srgb, var(--kind, var(--primary)) 16%, var(--surface));
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: #ffffff;
+  background: var(--kind, var(--tint));
 }
 
 .badge-icon-small {
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-}
-
-.badge-icon-solid {
-  color: var(--on-plate);
-  background: var(--kind, var(--primary));
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
 }
 
 [data-macro='kcal'] {
@@ -2344,19 +2220,16 @@ legend {
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px 12px;
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 9px 2px 7px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--ink);
-  background: color-mix(in srgb, var(--kind, var(--ink-soft)) 14%, var(--surface));
+  gap: 5px;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -2365,16 +2238,15 @@ legend {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--kind, var(--ink-soft));
+  background: var(--kind, var(--ink-faint));
 }
 
-/* Calories from protein, carbs and fat as one striped bar */
+/* Calories from protein, carbs and fat as one bar */
 .macro-split {
   display: flex;
-  height: 6px;
-  border-radius: 3px;
+  height: 4px;
+  border-radius: 2px;
   overflow: hidden;
-  background: var(--surface-2);
   gap: 2px;
 }
 
@@ -2382,70 +2254,87 @@ legend {
   background: var(--kind);
 }
 
-/* ---------- Today: the hero ---------- */
+/* ---------- Targets: rings and their numbers ---------- */
 
-.hero {
+.targets {
   display: grid;
-  justify-items: start;
-  gap: 2px;
-  position: relative;
-  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
-  padding: var(--space-4) var(--space-4) var(--space-5);
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
-  background: var(--hero);
-  color: var(--on-hero);
-  overflow: hidden;
+  gap: var(--space-3);
 }
 
-/* Plate rings in the corner */
-.hero::after {
-  content: '';
-  position: absolute;
-  right: -60px;
-  top: -60px;
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  border: 22px solid rgb(255 255 255 / 0.13);
-  box-shadow: 0 0 0 26px rgb(255 255 255 / 0.07);
-  pointer-events: none;
+.targets-body {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-5);
 }
 
-.hero .today-label,
-.hero .today-sub,
-.hero .today-number,
-.hero .today-number small {
-  color: var(--on-hero);
+.rings circle {
+  fill: none;
+  stroke: var(--kind);
 }
 
-.hero .today-label {
+.ring-track {
+  opacity: 0.2;
+}
+
+.ring-fill {
+  stroke-linecap: round;
+  transition: stroke-dasharray 600ms ease-out;
+}
+
+.ring-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ring-legend li {
+  display: grid;
+  gap: 0;
+}
+
+.ring-label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  opacity: 0.92;
-}
-
-.hero-macros {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-.hero-macros span {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 9px 3px 6px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.2);
+  font-size: 0.8125rem;
   font-weight: 600;
-  font-size: 0.82rem;
+  color: var(--ink-soft);
 }
 
-.hero-macros strong {
-  font-family: var(--font-display);
-  font-size: 1.1rem;
+.ring-label::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--kind);
+}
+
+.ring-value {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  padding-left: 14px;
+}
+
+.ring-value strong {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+@media (max-width: 380px) {
+  .targets-body {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .ring-legend {
+    width: 100%;
+  }
 }
 
 /* ---------- Food library ---------- */
@@ -2466,23 +2355,33 @@ legend {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: var(--space-2);
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  overflow: hidden;
 }
 
 .food-item {
+  position: relative;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+}
+
+.food-item + .food-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 60px;
+  right: 0;
+  height: 1px;
+  background: var(--line);
 }
 
 .food-item-main {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -2507,21 +2406,35 @@ legend {
 }
 
 .food-item-kcal {
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  color: var(--kcal);
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .food-item:hover {
-  border-color: var(--line-strong);
+  background: var(--fill);
 }
 
 .food-more {
   justify-self: start;
 }
 
-/* ---------- Theme picker ---------- */
+/* In a sheet the list sits on the sheet itself, like the exercise picker */
+.sheet .food-list {
+  background: none;
+  border-radius: 0;
+}
+
+.sheet .food-item {
+  padding-left: 0;
+}
+
+.sheet .food-item + .food-item::before {
+  left: 44px;
+}
+
+/* ---------- Colours picker ---------- */
 
 .theme-options {
   display: grid;
@@ -2531,46 +2444,72 @@ legend {
 
 .theme-option {
   display: grid;
+  justify-items: center;
   gap: var(--space-2);
-  padding: var(--space-3);
-  border: 2px solid var(--line);
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  border: 0;
   border-radius: 14px;
-  background: var(--surface);
+  background: var(--fill);
+  box-shadow: inset 0 0 0 2px transparent;
   color: var(--ink);
   font: inherit;
-  font-weight: 700;
-  text-align: left;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .theme-option[aria-pressed='true'] {
-  border-color: var(--primary);
-  box-shadow: var(--shadow-pop);
+  box-shadow: inset 0 0 0 2px var(--tint);
 }
 
+/* A tiny phone in the theme's colours */
 .theme-swatch {
-  height: 44px;
-  border-radius: 10px;
+  display: grid;
+  align-content: end;
+  gap: 4px;
+  width: 54px;
+  height: 80px;
+  padding: 8px 7px;
+  border-radius: 12px;
+}
+
+.theme-swatch::before,
+.theme-swatch::after {
+  content: '';
+  height: 10px;
+  border-radius: 4px;
 }
 
 .theme-swatch[data-swatch='classic'] {
-  background: linear-gradient(135deg, #ff7a18 0%, #ff3d3d 55%, #e0237a 100%);
+  background: #f2f2f7;
+  box-shadow: inset 0 0 0 1px #d1d1d6;
+}
+
+.theme-swatch[data-swatch='classic']::before {
+  background: #ffffff;
+}
+
+.theme-swatch[data-swatch='classic']::after {
+  background: #000000;
 }
 
 .theme-swatch[data-swatch='pink'] {
-  background: linear-gradient(135deg, #ff5fa2 0%, #e91e7a 50%, #a63cf0 100%);
+  background: #fbf0f4;
+  box-shadow: inset 0 0 0 1px #e3c3cf;
+}
+
+.theme-swatch[data-swatch='pink']::before {
+  background: #ffffff;
+}
+
+.theme-swatch[data-swatch='pink']::after {
+  background: #e0276b;
 }
 
 .settings-section {
   margin-top: var(--space-5);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .btn,
-  .tabbar a svg {
-    transition: none;
-  }
-}
+/* ---------- Logged meals ---------- */
 
 .meal-entry {
   display: grid;
@@ -2580,10 +2519,14 @@ legend {
 
 .meal-entry-text {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
 }
 
-.meal-entry .chips {
-  font-size: 0.85rem;
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .segmented button,
+  .ring-fill {
+    transition: none;
+  }
 }

@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { formatNumber, macroSplit, searchFoods, type SavedFood } from '../lib/shared'
-import { useTheme } from '../lib/theme'
+import { fonts, useTheme } from '../lib/theme'
 import Sheet from './Sheet'
 import { Badge, Chip, Empty, IconButton, Input, Row, T } from './ui'
 
 const grams = (g: number | null) => (g == null ? '–' : formatNumber(g, 0))
 
-/** The macros as chips and a bar of where the calories come from. */
-export function FoodPreview({ food }: { food: Pick<SavedFood, 'proteinG' | 'carbsG' | 'fatG'> }) {
+/** The macros as small labels; with `bar`, also a bar of where the calories come from. */
+export function FoodPreview({ food, bar = false }: { food: Pick<SavedFood, 'proteinG' | 'carbsG' | 'fatG'>; bar?: boolean }) {
   const c = useTheme()
   const split = macroSplit(food)
   return (
@@ -18,7 +18,7 @@ export function FoodPreview({ food }: { food: Pick<SavedFood, 'proteinG' | 'carb
         <Chip color={c.carbs}>{grams(food.carbsG)} g carbs</Chip>
         <Chip color={c.fat}>{grams(food.fatG)} g fat</Chip>
       </Row>
-      {split && (
+      {bar && split && (
         <View style={{ flexDirection: 'row', height: 6, borderRadius: 3, overflow: 'hidden', gap: 2 }}>
           <View style={{ flex: split.protein, backgroundColor: c.protein }} />
           <View style={{ flex: split.carbs, backgroundColor: c.carbs }} />
@@ -51,7 +51,7 @@ export default function FoodLibrary({ visible, foods, onClose, onPick, onForget 
     >
       {foods.length === 0 ? (
         <Empty>
-          <Badge name="book" color={c.green} />
+          <Badge name="book" color={c.food} />
           <T v="muted" style={{ textAlign: 'center' }}>
             No saved foods yet. Turn on “Save to my foods” when you add a meal and it shows up here.
           </T>
@@ -60,8 +60,8 @@ export default function FoodLibrary({ visible, foods, onClose, onPick, onForget 
         <T v="muted">No saved food matches “{text}”.</T>
       ) : (
         shown.map((f) => (
-          <Row key={f.id} gap={12} style={{ padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface }}>
-            <Badge name="restaurant" color={c.green} />
+          <Row key={f.id} gap={12} style={{ padding: 12, borderRadius: 14, backgroundColor: c.fill }}>
+            <Badge name="nutrition" color={c.food} />
             <Pressable
               style={{ flex: 1, gap: 6 }}
               accessibilityRole="button"
@@ -75,7 +75,7 @@ export default function FoodLibrary({ visible, foods, onClose, onPick, onForget 
                 <T v="strong" numberOfLines={1} style={{ flex: 1 }}>
                   {f.name}
                 </T>
-                <T v="num" color={c.kcal}>
+                <T style={{ fontFamily: fonts.semibold }} color={c.inkSoft}>
                   {f.calories} kcal
                 </T>
               </Row>

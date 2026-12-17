@@ -11,14 +11,14 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: c.primaryInk,
-        tabBarInactiveTintColor: c.inkSoft,
-        tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.line, height: 64, paddingTop: 6 },
-        tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 12 },
+        tabBarActiveTintColor: c.tint,
+        tabBarInactiveTintColor: c.inkFaint,
+        tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.lineStrong, borderTopWidth: 0.5, height: 64, paddingTop: 6 },
+        tabBarLabelStyle: { fontFamily: fonts.semibold, fontSize: 11 },
         sceneStyle: { backgroundColor: c.paper },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Feed', tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? 'flash' : 'flash-outline'} color={color as string} size={size} /> }} />
+      <Tabs.Screen name="index" options={{ title: 'Feed', tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? 'home' : 'home-outline'} color={color as string} size={size} /> }} />
       <Tabs.Screen name="log" options={{ title: 'Log', tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? 'add-circle' : 'add-circle-outline'} color={color as string} size={size} /> }} />
       <Tabs.Screen name="progress" options={{ title: 'Progress', tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? 'stats-chart' : 'stats-chart-outline'} color={color as string} size={size} /> }} />
       <Tabs.Screen name="friends" options={{ title: 'Friends', tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? 'people' : 'people-outline'} color={color as string} size={size} /> }} />

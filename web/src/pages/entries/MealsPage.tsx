@@ -170,6 +170,7 @@ function MealForm({ meal, food, day, foods, onFoodsChange, onDone }: MealFormPro
         </Field>
       </div>
       <FoodPreview
+        bar
         food={{ calories: parseNumber(form.calories) ?? 0, proteinG: parseNumber(form.proteinG), carbsG: parseNumber(form.carbsG), fatG: parseNumber(form.fatG) }}
       />
       <label className="switch">

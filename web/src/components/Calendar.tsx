@@ -55,11 +55,11 @@ export default function Calendar({ title, month, onMonthChange, markOf, hitLabel
       <header className="calendar-head">
         {/* The toggle above already says which calendar this is */}
         <h3 className="visually-hidden">{title}</h3>
+        <span className="calendar-title">{monthFormat.format(parseDate(first))}</span>
         <div className="calendar-nav">
           <button type="button" className="icon-btn icon-btn-small" onClick={() => onMonthChange(shiftMonth(first, -1))} aria-label="Previous month">
-            <ChevronLeftIcon size={18} />
+            <ChevronLeftIcon size={20} />
           </button>
-          <span>{monthFormat.format(parseDate(first))}</span>
           <button
             type="button"
             className="icon-btn icon-btn-small"
@@ -67,7 +67,7 @@ export default function Calendar({ title, month, onMonthChange, markOf, hitLabel
             disabled={isCurrentMonth}
             aria-label="Next month"
           >
-            <ChevronRightIcon size={18} />
+            <ChevronRightIcon size={20} />
           </button>
         </div>
       </header>

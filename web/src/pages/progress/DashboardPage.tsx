@@ -5,7 +5,7 @@ import { api, query } from '../../api/client'
 import type { DailyTotals, Goal, WeekVolume, WeightTrend, WorkoutsPerWeek } from '../../api/types'
 import ChartCard from '../../components/ChartCard'
 import { ErrorAlert, Field, fieldError } from '../../components/Form'
-import { CarbsIcon, FatIcon, FlameIcon, ProteinIcon, ScaleIcon } from '../../components/Icons'
+import { ScaleIcon } from '../../components/Icons'
 import TargetMeter, { nothingEaten } from '../../components/TargetMeter'
 import { addDays, formatDate, formatNumber, parseDate, parseNumber, today } from '../../lib/format'
 import type { Targets } from '../../lib/nutrition'
@@ -145,33 +145,18 @@ function TodayCard() {
 
   return (
     <section className="today card">
-      <div className="hero">
-        <span className="today-label">
-          <FlameIcon size={18} /> Today’s target
-        </span>
-        <span className="today-number">
-          {t ? formatNumber(t.calories, 0) : '–'}
-          <small>kcal</small>
-        </span>
-        {t && (
-          <div className="hero-macros">
-            <span>
-              <ProteinIcon size={16} /> <strong>{t.proteinG}</strong> g protein
-            </span>
-            <span>
-              <CarbsIcon size={16} /> <strong>{t.carbsG}</strong> g carbs
-            </span>
-            <span>
-              <FatIcon size={16} /> <strong>{t.fatG}</strong> g fat
-            </span>
-          </div>
-        )}
-      </div>
       <div className="today-head">
+        <div>
+          <span className="today-label">Today’s target</span>
+          <span className="today-number">
+            {t ? formatNumber(t.calories, 0) : '–'}
+            <small>kcal</small>
+          </span>
+        </div>
         <div className="goal-box" data-kind="body">
           <span className="today-label title-row">
             <span className="badge-icon badge-icon-small">
-              <ScaleIcon size={17} />
+              <ScaleIcon size={16} />
             </span>
             {t ? directionText[t.direction] : 'Weight'}
           </span>
@@ -233,8 +218,8 @@ export default function DashboardPage() {
   )
 
   const colors = {
-    workout: css('--plate-blue', '#2357c6'),
-    body: css('--plate-yellow', '#e3a912'),
+    workout: css('--workout', '#34c759'),
+    body: css('--body', '#32ade6'),
     grid: css('--chart-grid', '#e4e8ed'),
     axis: css('--chart-axis', '#4a5566'),
     target: css('--chart-target', '#1d2430'),

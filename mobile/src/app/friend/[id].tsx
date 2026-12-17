@@ -50,7 +50,7 @@ export default function FriendScreen() {
       {nothing && <T v="muted">{profile.displayName} has not shared anything with friends yet.</T>}
 
       {goal && (
-        <Card kind="goal">
+        <Card>
           <T v="strong">Target weight {formatNumber(goal.targetValue)} kg</T>
           {goal.targetDate && <T v="muted">by {formatDate(goal.targetDate)}</T>}
           {goal.progress && <T v="muted">{Math.round(goal.progress.percent)}% of the way</T>}
@@ -64,7 +64,7 @@ export default function FriendScreen() {
 
       {meals.length > 0 && <T v="h2">Food today</T>}
       {meals.map((m) => (
-        <EntryCard key={m.id} kind="meal">
+        <EntryCard key={m.id}>
           <Row style={{ justifyContent: 'space-between' }}>
             <T v="strong">{m.name}</T>
             <T v="muted">{m.calories} kcal</T>
@@ -74,7 +74,7 @@ export default function FriendScreen() {
 
       {measurements.length > 0 && <T v="h2">Body</T>}
       {measurements.slice(0, 10).map((m) => (
-        <EntryCard key={m.id} kind="body">
+        <EntryCard key={m.id}>
           <Row style={{ justifyContent: 'space-between' }}>
             <T v="strong">{formatNumber(m.weightKg, 2)} kg</T>
             <T v="muted">{formatDate(m.date)}</T>

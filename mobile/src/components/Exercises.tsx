@@ -34,7 +34,7 @@ export function useExerciseLibrary() {
 export function ExerciseThumb({ exercise, size = 44 }: { exercise: LibraryExercise | undefined; size?: number }) {
   const c = useTheme()
   const category = exercise?.category ?? 'strength'
-  const color = category === 'cardio' ? c.red : category === 'calisthenics' ? c.green : c.blue
+  const color = category === 'cardio' ? c.kcal : category === 'calisthenics' ? c.carbs : c.workout
   return (
     <View
       style={{
@@ -71,7 +71,7 @@ function Movement({ exercise }: { exercise: LibraryExercise }) {
   if (exercise.images.length === 0) {
     return (
       <View style={{ height: 120, borderRadius: 16, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={categoryIcon[exercise.category]} size={56} color={c.red} />
+        <Icon name={categoryIcon[exercise.category]} size={56} color={c.inkFaint} />
       </View>
     )
   }
@@ -92,7 +92,7 @@ function Movement({ exercise }: { exercise: LibraryExercise }) {
 
 export function ExerciseDetail({ exercise }: { exercise: LibraryExercise }) {
   const c = useTheme()
-  const tagColor = exercise.category === 'cardio' ? c.red : exercise.category === 'calisthenics' ? c.green : c.blue
+  const tagColor = exercise.category === 'cardio' ? c.kcal : exercise.category === 'calisthenics' ? c.carbs : c.workout
   const tag = (text: string, color?: string) => (
     <View key={text} style={{ paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: color ?? c.surface2, borderWidth: color ? 0 : 1, borderColor: c.line }}>
       <T v="label" color={color ? c.onPlate : c.ink}>
@@ -115,7 +115,7 @@ export function ExerciseDetail({ exercise }: { exercise: LibraryExercise }) {
           <View style={{ flex: 1, gap: 8 }}>
             <View>
               <Row gap={6}>
-                <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: c.red }} />
+                <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: c.kcal }} />
                 <T v="label">Main</T>
               </Row>
               <T>{exercise.primary.map(capitalize).join(', ') || '–'}</T>
