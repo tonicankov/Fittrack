@@ -53,7 +53,7 @@ export default function WorkoutScreen() {
   const mine = workout.userId === user?.id
   const figure = (value: string, label: string) => (
     <View>
-      <T style={{ fontFamily: 'BarlowCondensed_700Bold', fontSize: 30, lineHeight: 34 }} color={c.blue}>
+      <T style={{ fontFamily: 'BarlowCondensed_700Bold', fontSize: 30, lineHeight: 34 }} color={c.workout}>
         {value}
       </T>
       <T v="muted">{label}</T>
@@ -87,7 +87,7 @@ export default function WorkoutScreen() {
           <Card key={x.id} style={{ gap: 8 }}>
             <Pressable onPress={() => fromLibrary && setInfo(fromLibrary)} disabled={!fromLibrary} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <ExerciseThumb exercise={fromLibrary} />
-              <T v="strong" color={fromLibrary ? c.blue : c.ink} style={{ flex: 1, fontSize: 17 }}>
+              <T v="strong" color={fromLibrary ? c.workout : c.ink} style={{ flex: 1, fontSize: 17 }}>
                 {x.name}
               </T>
             </Pressable>

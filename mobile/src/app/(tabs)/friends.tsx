@@ -125,7 +125,7 @@ export default function FriendsScreen() {
 
       {!friends.loading && friends.data?.length === 0 && <Empty>No friends yet.</Empty>}
       {friends.data?.map((f) => (
-        <EntryCard key={f.userId} kind="workout" onPress={() => router.push(`/friend/${f.userId}`)}>
+        <EntryCard key={f.userId} onPress={() => router.push(`/friend/${f.userId}`)}>
           <Row gap={12}>
             <Avatar name={f.displayName} url={f.avatarUrl} />
             <T v="strong">{f.displayName}</T>

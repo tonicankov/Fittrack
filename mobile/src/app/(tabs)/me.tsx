@@ -3,29 +3,23 @@ import * as ImagePicker from 'expo-image-picker'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import Avatar from '../../components/Avatar'
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { macroIcons } from '../../components/TargetMeter'
 import { Badge, Button, Card, ErrorBox, Field, Icon, Input, Notice, PageTitle, Row, Screen, Segmented, T, digitsOnly } from '../../components/ui'
 import { api, fieldError } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { activityLevels, dietStyles, parseNumber, type ActivityLevel, type DietStyle, type Me, type Sex } from '../../lib/shared'
-import { macroColor, themeHero, useTheme, useThemeChoice, type Macro, type ThemeName } from '../../lib/theme'
+import { macroColor, themePreview, useTheme, useThemeChoice, type Macro, type ThemeName } from '../../lib/theme'
 
 const dietMacro: Record<DietStyle, Macro> = { Balanced: 'carbs', HighProtein: 'protein', LowFat: 'fat' }
 
+/** A tiny phone in the theme's colours: background, a card and a button. */
 function Swatch({ name }: { name: ThemeName }) {
-  const [a, b, c] = themeHero(name)
+  const p = themePreview(name)
   return (
-    <Svg width="100%" height={44}>
-      <Defs>
-        <LinearGradient id={`swatch-${name}`} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={a} />
-          <Stop offset="0.5" stopColor={b} />
-          <Stop offset="1" stopColor={c} />
-        </LinearGradient>
-      </Defs>
-      <Rect x="0" y="0" width="100%" height="44" rx="10" fill={`url(#swatch-${name})`} />
-    </Svg>
+    <View style={{ width: 54, height: 80, borderRadius: 12, padding: 7, gap: 4, justifyContent: 'flex-end', backgroundColor: p.paper, borderWidth: 1, borderColor: p.lineStrong }}>
+      <View style={{ height: 10, borderRadius: 4, backgroundColor: p.surface }} />
+      <View style={{ height: 10, borderRadius: 4, backgroundColor: p.primary }} />
+    </View>
   )
 }
 
@@ -40,7 +34,7 @@ function ThemePicker() {
   return (
     <Card>
       <Row gap={10}>
-        <Badge name="color-palette" color={c.primary} />
+        <Badge name="color-palette" color={c.kcal} />
         <T v="h2">Colours</T>
       </Row>
       <Row gap={12}>
@@ -52,12 +46,12 @@ function ThemePicker() {
               onPress={() => setName(o.value)}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              style={{ flex: 1, gap: 8, padding: 10, borderRadius: 14, borderWidth: 2, borderColor: selected ? c.primary : c.line, backgroundColor: c.surface }}
+              style={{ flex: 1, gap: 8, padding: 12, alignItems: 'center', borderRadius: 14, borderWidth: 2, borderColor: selected ? c.tint : 'transparent', backgroundColor: c.fill }}
             >
               <Swatch name={o.value} />
               <Row style={{ justifyContent: 'space-between' }}>
                 <T v="strong">{o.label}</T>
-                {selected && <Icon name="checkmark-circle" size={20} color={c.primary} />}
+                {selected && <Icon name="checkmark-circle" size={20} color={c.tint} />}
               </Row>
             </Pressable>
           )
@@ -111,7 +105,7 @@ function AvatarPicker() {
   return (
     <Row gap={16}>
       <Pressable onPress={choose} disabled={busy} accessibilityRole="button" accessibilityLabel="Change profile picture">
-        <Avatar name={user.displayName} url={user.avatarUrl} size={92} ring />
+        <Avatar name={user.displayName} url={user.avatarUrl} size={92} />
         <View style={{ position: 'absolute', right: -2, bottom: -2, width: 34, height: 34, borderRadius: 17, backgroundColor: c.ink, borderWidth: 3, borderColor: c.paper, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="camera" size={16} color={c.paper} />
         </View>
@@ -210,9 +204,9 @@ export default function MeScreen() {
               onPress={() => setForm({ ...form, activityLevel: a.value })}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 10, borderWidth: selected ? 2 : 1, borderColor: selected ? c.primary : c.line }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, borderWidth: 2, borderColor: selected ? c.tint : 'transparent', backgroundColor: c.fill }}
             >
-              <Icon name={selected ? 'radio-button-on' : 'radio-button-off'} color={selected ? c.primary : c.inkSoft} />
+              <Icon name={selected ? 'radio-button-on' : 'radio-button-off'} color={selected ? c.tint : c.inkSoft} />
               <View style={{ flex: 1 }}>
                 <T v="strong">{a.label}</T>
                 <T v="muted">{a.hint}</T>
@@ -230,7 +224,7 @@ export default function MeScreen() {
               onPress={() => setForm({ ...form, dietStyle: d.value })}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, borderWidth: selected ? 2 : 1, borderColor: selected ? c.primary : c.line }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 12, borderWidth: 2, borderColor: selected ? c.tint : 'transparent', backgroundColor: c.fill }}
             >
               <Badge name={macroIcons[macro]} color={macroColor(c, macro)} size={32} />
               <View style={{ flex: 1 }}>
@@ -239,7 +233,7 @@ export default function MeScreen() {
                   {d.hint}: {d.proteinPerKg} g protein per kg, {Math.round(d.fatShare * 100)}% of calories from fat
                 </T>
               </View>
-              <Icon name={selected ? 'radio-button-on' : 'radio-button-off'} color={selected ? c.primary : c.inkSoft} />
+              <Icon name={selected ? 'radio-button-on' : 'radio-button-off'} color={selected ? c.tint : c.inkSoft} />
             </Pressable>
           )
         })}

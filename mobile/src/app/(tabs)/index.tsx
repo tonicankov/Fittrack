@@ -8,7 +8,7 @@ import { api, query } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { useHubEvent, useHubRefreshes } from '../../lib/hub'
 import { onTrack, timeAgo, today, type DailyTotals, type FriendRequest, type Page, type Post, type WorkoutDaySummary } from '../../lib/shared'
-import { useTheme, type Kind } from '../../lib/theme'
+import { useTheme } from '../../lib/theme'
 import { useAsync } from '../../lib/useAsync'
 import { useTargets } from '../../lib/useTargets'
 
@@ -21,7 +21,7 @@ function TrainingCalendar({ month, onMonthChange, refresh }: { month: string; on
   const days = new Set((data ?? []).map((w) => w.date))
   return (
     <>
-      <Calendar month={month} onMonthChange={onMonthChange} markOf={(d) => (days.has(d) ? 'hit' : null)} color={c.blue} />
+      <Calendar month={month} onMonthChange={onMonthChange} markOf={(d) => (days.has(d) ? 'hit' : null)} color={c.workout} />
       <T v="muted">
         <T v="num">{days.size}</T> workout day{days.size === 1 ? '' : 's'} this month
       </T>
@@ -48,7 +48,7 @@ function DietCalendar({ month, onMonthChange, refresh }: { month: string; onMont
 
   return (
     <>
-      <Calendar month={month} onMonthChange={onMonthChange} markOf={markOf} color={c.green} />
+      <Calendar month={month} onMonthChange={onMonthChange} markOf={markOf} color={c.tint} />
       {targets.data && targets.data.missing.length > 0 ? (
         <T v="muted">Fill in your profile under Me to see which days were on track.</T>
       ) : targets.data && !targets.data.latestWeight ? (
@@ -56,13 +56,13 @@ function DietCalendar({ month, onMonthChange, refresh }: { month: string; onMont
       ) : (
         <Row gap={16}>
           <Row gap={6}>
-            <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: c.green }} />
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.tint }} />
             <T v="muted">
               On track <T v="num">{hits}</T>
             </T>
           </Row>
           <Row gap={6}>
-            <View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: c.red }} />
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.kcal }} />
             <T v="muted">Off track</T>
           </Row>
         </Row>
@@ -70,8 +70,6 @@ function DietCalendar({ month, onMonthChange, refresh }: { month: string; onMont
     </>
   )
 }
-
-const kindOf: Record<Post['type'], Kind> = { WorkoutLogged: 'workout', GoalAchieved: 'goal', WeeklyTargetMet: 'goal' }
 
 export default function FeedScreen() {
   const c = useTheme()
@@ -142,7 +140,7 @@ export default function FeedScreen() {
           onChange={setCalendar}
           options={[
             { value: 'training', label: 'Training', icon: 'barbell-outline' },
-            { value: 'diet', label: 'Diet', icon: 'restaurant-outline' },
+            { value: 'diet', label: 'Diet', icon: 'nutrition-outline' },
           ]}
         />
         {calendar === 'training' ? (
@@ -156,7 +154,7 @@ export default function FeedScreen() {
       {!loading && posts.length === 0 && <Empty>Workouts you and your friends log show up here.</Empty>}
 
       {posts.map((post) => (
-        <EntryCard key={post.id} kind={kindOf[post.type]} onPress={post.workoutId ? () => router.push(`/workout/${post.workoutId}`) : undefined}>
+        <EntryCard key={post.id} onPress={post.workoutId ? () => router.push(`/workout/${post.workoutId}`) : undefined}>
           <Row gap={12}>
             <Avatar name={post.authorName} url={post.authorAvatarUrl} />
             <View style={{ flex: 1 }}>

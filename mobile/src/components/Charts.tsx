@@ -53,8 +53,8 @@ export function WeightChart({ points, target }: { points: { date: string; weight
             </SvgText>
           ))}
           {target != null && <Line x1={PAD.left} x2={width - PAD.right} y1={y(target)} y2={y(target)} stroke={c.ink} strokeDasharray="4 4" strokeWidth={1.5} />}
-          <Path d={path} stroke={c.yellow} strokeWidth={2} fill="none" />
-          {points.length <= 31 && points.map((p, i) => <Circle key={p.date} cx={x(i)} cy={y(p.weightKg)} r={3.5} fill={c.yellow} stroke={c.surface} strokeWidth={1.5} />)}
+          <Path d={path} stroke={c.body} strokeWidth={2} fill="none" />
+          {points.length <= 31 && points.map((p, i) => <Circle key={p.date} cx={x(i)} cy={y(p.weightKg)} r={3.5} fill={c.body} stroke={c.surface} strokeWidth={1.5} />)}
           {points.map((p, i) =>
             i % labelEvery === 0 ? (
               <SvgText key={`d${p.date}`} x={x(i)} y={HEIGHT - 6} fontSize={11} fill={c.inkSoft} textAnchor="middle">

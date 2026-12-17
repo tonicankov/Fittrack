@@ -8,8 +8,8 @@ import Sheet from './Sheet'
 
 const grams = (g: number | null) => (g == null ? '–' : formatNumber(g, 0))
 
-/** Calories, the macros as chips, and a bar of where the calories come from. */
-export function FoodPreview({ food }: { food: Pick<SavedFood, 'calories' | 'proteinG' | 'carbsG' | 'fatG'> }) {
+/** The macros as small labels; with `bar`, also a bar of where the calories come from. */
+export function FoodPreview({ food, bar = false }: { food: Pick<SavedFood, 'calories' | 'proteinG' | 'carbsG' | 'fatG'>; bar?: boolean }) {
   const split = macroSplit(food)
   return (
     <>
@@ -24,7 +24,7 @@ export function FoodPreview({ food }: { food: Pick<SavedFood, 'calories' | 'prot
           {grams(food.fatG)} g fat
         </span>
       </span>
-      {split && (
+      {bar && split && (
         <span className="macro-split" aria-hidden="true">
           <span data-macro="protein" style={{ flex: split.protein }} />
           <span data-macro="carbs" style={{ flex: split.carbs }} />
